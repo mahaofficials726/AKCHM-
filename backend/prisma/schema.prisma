@@ -1,0 +1,819 @@
+// DMST Membership Platform — data model.
+//
+// The ER diagram in docs/03-DATA-MODEL.md is drawn from this file. Rules the
+// schema alone cannot express (ID immutability, Aadhaar uniqueness among live
+// records, the review state machine) live in src/services and are covered by
+// tests/registration.test.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Administration & RBAC ─────────────────────────────
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  phone        String?
+  passwordHash String
+  isSuperAdmin Boolean        @default(false)
+  status       AccountStatus  @default(ACTIVE)
+  roleId       String?
+  role         Role?          @relation(fields: [roleId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     AdminSession[]
+  reviews      ReviewAction[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  permissions RolePermission[]
+  admins      AdminUser[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  code  String           @id
+  group String
+  label String
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId         String
+  permissionCode String
+  role           Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleId, permissionCode])
+}
+
+model AdminSession {
+  id          String    @id @default(cuid())
+  adminId     String
+  admin       AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  refreshHash String    @unique
+  userAgent   String?
+  ip          String?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+}
+
+// ───────────────────────────── Member accounts ─────────────────────────────
+//
+// A MemberAccount is a *login*, not a person. One account (often a family's
+// shared phone) may manage several Member records; a Member may or may not
+// have an account of its own. Never infer that every member sharing a mobile
+// number is the account holder.
+
+model MemberAccount {
+  id               String                  @id @default(cuid())
+  displayName      String
+  mobile           String                  @unique
+  email            String?                 @unique
+  passwordHash     String
+  status           AccountStatus           @default(ACTIVE)
+  mobileVerifiedAt DateTime?
+  emailVerifiedAt  DateTime?
+  avatarUploadId   String?
+  lastLoginAt      DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  selfMember       Member?                 @relation("AccountSelf")
+  families         AccountFamilyLink[]
+  sessions         MemberSession[]
+  drafts           RegistrationDraft[]
+  notifications    Notification[]
+  preferences      NotificationPreference?
+  acknowledgements PolicyAcknowledgement[]
+  supportTickets   SupportTicket[]
+  registrations    Registration[]          @relation("SubmittedByAccount")
+  deviceTokens     DeviceToken[]
+}
+
+enum FamilyLinkRole {
+  OWNER
+  MANAGER
+}
+
+model AccountFamilyLink {
+  accountId String
+  familyId  String
+  role      FamilyLinkRole @default(MANAGER)
+  createdAt DateTime       @default(now())
+  account   MemberAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  family    Family         @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, familyId])
+}
+
+model MemberSession {
+  id          String        @id @default(cuid())
+  accountId   String
+  account     MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  refreshHash String        @unique
+  deviceName  String?
+  platform    String?
+  ip          String?
+  createdAt   DateTime      @default(now())
+  lastUsedAt  DateTime      @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+
+  @@index([accountId])
+}
+
+model DeviceToken {
+  id        String        @id @default(cuid())
+  accountId String
+  account   MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  token     String        @unique
+  platform  String
+  createdAt DateTime      @default(now())
+}
+
+enum OtpPurpose {
+  ACCOUNT_VERIFY
+  PASSWORD_RESET
+  CONTACT_VERIFY
+}
+
+model OtpChallenge {
+  id         String     @id @default(cuid())
+  purpose    OtpPurpose
+  target     String
+  subjectId  String?
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([target, purpose])
+}
+
+// ───────────────────────────── Location master ─────────────────────────────
+
+model District {
+  id            String   @id @default(cuid())
+  name          String
+  code          String   @unique
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  taluks        Taluk[]
+  families      Family[]
+  nativeMembers Member[] @relation("MemberNativeDistrict")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Taluk {
+  id             String          @id @default(cuid())
+  districtId     String
+  district       District        @relation(fields: [districtId], references: [id])
+  name           String
+  code           String
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  gramPanchayats GramPanchayat[]
+  families       Family[]
+  nativeMembers  Member[]        @relation("MemberNativeTaluk")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([districtId, code])
+}
+
+model GramPanchayat {
+  id            String    @id @default(cuid())
+  talukId       String
+  taluk         Taluk     @relation(fields: [talukId], references: [id])
+  name          String
+  code          String?
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  villages      Village[]
+  families      Family[]
+  nativeMembers Member[]  @relation("MemberNativeGramPanchayat")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([talukId, name])
+}
+
+model Village {
+  id              String        @id @default(cuid())
+  gramPanchayatId String
+  gramPanchayat   GramPanchayat @relation(fields: [gramPanchayatId], references: [id])
+  name            String
+  pincode         String?
+  isActive        Boolean       @default(true)
+  sortOrder       Int           @default(0)
+  families        Family[]
+  nativeMembers   Member[]      @relation("MemberNativeVillage")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([gramPanchayatId, name])
+}
+
+// ───────────────────────────── Registration master ─────────────────────────────
+
+model MasterCategory {
+  key         String         @id
+  label       String
+  description String?
+  isSystem    Boolean        @default(false)
+  sortOrder   Int            @default(0)
+  options     MasterOption[]
+}
+
+model MasterOption {
+  id          String         @id @default(cuid())
+  categoryKey String
+  category    MasterCategory @relation(fields: [categoryKey], references: [key])
+  code        String
+  label       String
+  isActive    Boolean        @default(true)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([categoryKey, code])
+}
+
+// ───────────────────────────── Identification configuration ─────────────────────────────
+
+enum NumberingScope {
+  GLOBAL
+  DISTRICT
+  TALUK
+}
+
+// Versioned: a change is a new row. IDs already issued are stored verbatim on
+// Family/Member and are never recomputed from a format.
+model IdFormatConfig {
+  id             String         @id @default(cuid())
+  version        Int            @unique
+  orgPrefix      String
+  familyTemplate String
+  memberTemplate String
+  familyScope    NumberingScope
+  familySeqWidth Int
+  memberSeqWidth Int
+  isActive       Boolean        @default(false)
+  createdById    String?
+  createdAt      DateTime       @default(now())
+}
+
+model IdSequence {
+  scopeKey  String   @id
+  lastValue Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model FieldSetting {
+  fieldKey  String  @id
+  label     String
+  section   String
+  visible   Boolean @default(true)
+  required  Boolean @default(false)
+  // Business-mandatory fields (name, DOB, gender, location) cannot be hidden
+  // or made optional from the admin panel.
+  locked    Boolean @default(false)
+  helpText  String?
+  sortOrder Int     @default(0)
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────────── Families, members, registrations ─────────────────────────────
+
+model Family {
+  id                 String              @id @default(cuid())
+  familyCode         String              @unique
+  districtId         String
+  district           District            @relation(fields: [districtId], references: [id])
+  talukId            String
+  taluk              Taluk               @relation(fields: [talukId], references: [id])
+  gramPanchayatId    String?
+  gramPanchayat      GramPanchayat?      @relation(fields: [gramPanchayatId], references: [id])
+  villageId          String?
+  village            Village?            @relation(fields: [villageId], references: [id])
+  addressLine        String?
+  pincode            String?
+  idConfigVersion    Int
+  createdByAccountId String?
+  createdByAdminId   String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  members            Member[]
+  accounts           AccountFamilyLink[]
+  nextMemberNumber   Int                 @default(1)
+
+  @@index([districtId, talukId])
+}
+
+enum MemberLifecycle {
+  PENDING
+  ACTIVE
+  REJECTED
+  INACTIVE
+}
+
+enum ContactVerification {
+  UNVERIFIED
+  VERIFIED
+}
+
+enum IdentityVerification {
+  NOT_REQUIRED
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+// Location: the family (Family.district/taluk/...) is the PRESENT residential
+// place; nativeDistrict/... on the member is the NATIVE place.
+model Member {
+  id                    String               @id @default(cuid())
+  // "Sl No" of the register: issued once, in creation order, never reused.
+  serialNo              Int                  @unique @default(autoincrement())
+  memberCode            String               @unique
+  familyId              String
+  family                Family               @relation(fields: [familyId], references: [id])
+  memberNumber          Int
+  isHead                Boolean              @default(false)
+  fullName              String
+  relationshipId        String?
+  genderId              String
+  dateOfBirth           DateTime             @db.Date
+  maritalStatusId       String?
+  educationId           String?
+  occupationId          String?
+  casteCategoryId       String?
+  gotraId               String?
+  landHoldingId         String?
+  propertyOwnershipId   String?
+  fatherOrGuardianName  String?
+  // Shared family phones are allowed: mobile is deliberately NOT unique.
+  mobile                String?
+  email                 String?
+  // Aadhaar: only a keyed hash (for duplicate detection) and the last four
+  // digits (for display) are ever stored. The full number never persists.
+  aadhaarHash           String?
+  aadhaarLast4          String?
+  nativeDistrictId      String?
+  nativeDistrict        District?            @relation("MemberNativeDistrict", fields: [nativeDistrictId], references: [id])
+  nativeTalukId         String?
+  nativeTaluk           Taluk?               @relation("MemberNativeTaluk", fields: [nativeTalukId], references: [id])
+  nativeGramPanchayatId String?
+  nativeGramPanchayat   GramPanchayat?       @relation("MemberNativeGramPanchayat", fields: [nativeGramPanchayatId], references: [id])
+  nativeVillageId       String?
+  nativeVillage         Village?             @relation("MemberNativeVillage", fields: [nativeVillageId], references: [id])
+  // Free text; replaces the GOTRA dropdown (gotraId is kept for old records).
+  gotraBedagu           String?
+  dateOfMarriage        DateTime?            @db.Date
+  agricultureLand       Boolean?
+  ownSite               Boolean?
+  ownBuilding           Boolean?
+  rdNumber              String?
+  postalAddress         String?
+  remarks               String?
+  extra                 Json?
+  lifecycle             MemberLifecycle      @default(PENDING)
+  contactVerification   ContactVerification  @default(UNVERIFIED)
+  identityVerification  IdentityVerification @default(NOT_REQUIRED)
+  onboardingStatus      OnboardingStatus     @default(NOT_STARTED)
+  accountId             String?              @unique
+  account               MemberAccount?       @relation("AccountSelf", fields: [accountId], references: [id])
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  registration          Registration?
+  onboardingItems       OnboardingItem[]
+
+  @@unique([familyId, memberNumber])
+  @@index([aadhaarHash])
+  @@index([mobile])
+  @@index([fullName])
+}
+
+enum RegistrationStatus {
+  SUBMITTED
+  CORRECTION_REQUESTED
+  VERIFIED
+  APPROVED
+  REJECTED
+}
+
+enum RegistrationType {
+  NEW_FAMILY
+  EXISTING_FAMILY
+}
+
+enum Channel {
+  APP
+  ADMIN
+}
+
+model Registration {
+  id                   String             @id @default(cuid())
+  regNo                String             @unique
+  memberId             String             @unique
+  member               Member             @relation(fields: [memberId], references: [id])
+  type                 RegistrationType
+  channel              Channel
+  status               RegistrationStatus @default(SUBMITTED)
+  warnings             Json               @default("[]")
+  submittedByAccountId String?
+  submittedByAccount   MemberAccount?     @relation("SubmittedByAccount", fields: [submittedByAccountId], references: [id])
+  submittedByAdminId   String?
+  correctionReason     String?
+  rejectionReason      String?
+  decidedAt            DateTime?
+  decidedById          String?
+  submittedAt          DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  actions              ReviewAction[]
+
+  @@index([status])
+  @@index([submittedAt])
+}
+
+enum ReviewActionType {
+  SUBMITTED
+  RESUBMITTED
+  EDITED
+  CONTACT_VERIFIED
+  IDENTITY_UPDATED
+  VERIFIED
+  APPROVED
+  REJECTED
+  CORRECTION_REQUESTED
+  NOTE
+}
+
+model ReviewAction {
+  id             String              @id @default(cuid())
+  registrationId String
+  registration   Registration        @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  action         ReviewActionType
+  adminId        String?
+  admin          AdminUser?          @relation(fields: [adminId], references: [id])
+  actorLabel     String
+  reason         String?
+  internal       Boolean             @default(false)
+  fromStatus     RegistrationStatus?
+  toStatus       RegistrationStatus?
+  changes        Json?
+  createdAt      DateTime            @default(now())
+
+  @@index([registrationId, createdAt])
+}
+
+model RegistrationDraft {
+  id         String           @id @default(cuid())
+  accountId  String
+  account    MemberAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  mode       RegistrationType
+  familyCode String?
+  step       Int              @default(0)
+  data       Json
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([accountId])
+}
+
+enum OnboardingItemStatus {
+  PENDING
+  DONE
+  FAILED
+  SKIPPED
+}
+
+model OnboardingItem {
+  id          String               @id @default(cuid())
+  memberId    String
+  member      Member               @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  key         String
+  status      OnboardingItemStatus @default(PENDING)
+  note        String?
+  completedAt DateTime?
+  updatedById String?
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([memberId, key])
+}
+
+// ───────────────────────────── Content management ─────────────────────────────
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Upload {
+  id           String   @id @default(cuid())
+  sha256       String
+  mime         String
+  size         Int
+  ext          String
+  originalName String
+  purpose      String
+  storagePath  String
+  width        Int?
+  height       Int?
+  createdById  String?
+  createdAt    DateTime @default(now())
+}
+
+// Singleton content documents: organization, branding, home, footer.
+// `draft` is what editors work on; `published` is what the apps receive.
+model ContentDocument {
+  key              String            @id
+  draft            Json
+  published        Json?
+  publishedVersion Int               @default(0)
+  publishedAt      DateTime?
+  publishedById    String?
+  updatedById      String?
+  updatedAt        DateTime          @updatedAt
+  revisions        ContentRevision[]
+}
+
+model ContentRevision {
+  id            String          @id @default(cuid())
+  documentKey   String
+  document      ContentDocument @relation(fields: [documentKey], references: [key], onDelete: Cascade)
+  version       Int
+  data          Json
+  publishedAt   DateTime        @default(now())
+  publishedById String?
+
+  @@unique([documentKey, version])
+}
+
+model CmsPage {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  summary        String?
+  draftBody      String
+  publishedBody  String?
+  publishedTitle String?
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime      @default(now())
+}
+
+model Announcement {
+  id          String        @id @default(cuid())
+  title       String
+  body        String
+  imageId     String?
+  pinned      Boolean       @default(false)
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model ServiceCategory {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  icon      String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  services  Service[]
+}
+
+enum ServiceActionType {
+  NONE
+  URL
+  PHONE
+  EMAIL
+  REGISTRATION
+}
+
+model Service {
+  id               String            @id @default(cuid())
+  slug             String            @unique
+  title            String
+  categoryId       String?
+  category         ServiceCategory?  @relation(fields: [categoryId], references: [id])
+  shortDescription String
+  description      String
+  imageId          String?
+  icon             String?
+  benefits         String[]
+  eligibility      String[]
+  documents        String[]
+  instructions     String?
+  contactName      String?
+  contactPhone     String?
+  contactEmail     String?
+  actionLabel      String?
+  actionType       ServiceActionType @default(NONE)
+  actionTarget     String?
+  isFeatured       Boolean           @default(false)
+  sortOrder        Int               @default(0)
+  status           ContentStatus     @default(DRAFT)
+  publishedAt      DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  faqs             ServiceFaq[]
+}
+
+model ServiceFaq {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  sortOrder Int     @default(0)
+}
+
+model PolicyPage {
+  id                        String          @id @default(cuid())
+  slug                      String          @unique
+  title                     String
+  requiresAcknowledgement   Boolean         @default(false)
+  // When true, publishing a new version asks every member to acknowledge again.
+  reacknowledgeOnNewVersion Boolean         @default(true)
+  showInFooter              Boolean         @default(true)
+  status                    ContentStatus   @default(DRAFT)
+  sortOrder                 Int             @default(0)
+  currentVersionId          String?         @unique
+  currentVersion            PolicyVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  versions                  PolicyVersion[] @relation("PolicyVersions")
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
+}
+
+model PolicyVersion {
+  id               String                  @id @default(cuid())
+  policyId         String
+  policy           PolicyPage              @relation("PolicyVersions", fields: [policyId], references: [id], onDelete: Cascade)
+  currentOf        PolicyPage?             @relation("CurrentVersion")
+  version          Int
+  title            String
+  content          String
+  changeSummary    String?
+  status           ContentStatus           @default(DRAFT)
+  effectiveDate    DateTime?
+  publishedAt      DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  acknowledgements PolicyAcknowledgement[]
+
+  @@unique([policyId, version])
+}
+
+// Append-only. Never updated, never deleted.
+model PolicyAcknowledgement {
+  id              String        @id @default(cuid())
+  accountId       String
+  account         MemberAccount @relation(fields: [accountId], references: [id])
+  policyVersionId String
+  policyVersion   PolicyVersion @relation(fields: [policyVersionId], references: [id])
+  acknowledgedAt  DateTime      @default(now())
+  ip              String?
+  userAgent       String?
+
+  @@unique([accountId, policyVersionId])
+}
+
+// ───────────────────────────── Notifications & support ─────────────────────────────
+
+model NotificationTemplate {
+  key          String   @id
+  name         String
+  description  String?
+  variables    String[]
+  smsEnabled   Boolean  @default(false)
+  smsBody      String?
+  emailEnabled Boolean  @default(false)
+  emailSubject String?
+  emailBody    String?
+  pushEnabled  Boolean  @default(true)
+  pushTitle    String?
+  pushBody     String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Notification {
+  id        String        @id @default(cuid())
+  accountId String
+  account   MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category  String
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([accountId, createdAt])
+}
+
+model NotificationPreference {
+  accountId     String        @id
+  account       MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  push          Boolean       @default(true)
+  email         Boolean       @default(true)
+  sms           Boolean       @default(true)
+  announcements Boolean       @default(true)
+  updatedAt     DateTime      @updatedAt
+}
+
+// Every outbound SMS/email/push. Bodies are stored with secrets redacted.
+model OutboundMessage {
+  id          String   @id @default(cuid())
+  channel     String
+  recipient   String
+  templateKey String?
+  subject     String?
+  body        String
+  status      String
+  provider    String
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id         String        @id @default(cuid())
+  ticketNo   String        @unique
+  accountId  String
+  account    MemberAccount @relation(fields: [accountId], references: [id])
+  category   String
+  subject    String
+  message    String
+  status     TicketStatus  @default(OPEN)
+  adminReply String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+// ───────────────────────────── Audit ─────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorType  String
+  actorId    String?
+  actorName  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}

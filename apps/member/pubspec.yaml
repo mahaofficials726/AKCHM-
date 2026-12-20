@@ -1,0 +1,32 @@
+name: dmst_member
+description: "DMST member app (Community Service Portal)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.1
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  dmst_ui:
+    path: ../../packages/dmst_ui
+  dmst_core:
+    path: ../../packages/dmst_core
+  dio: ^5.7.0
+  flutter_riverpod: ^2.6.1
+  shared_preferences: ^2.3.0
+  image_picker: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/

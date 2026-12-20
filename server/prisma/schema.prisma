@@ -1,0 +1,498 @@
+// DMST v2 — data model for the NestJS admin API (docs/10-REBUILD-SPEC.md).
+// Started from DMST/backend/prisma/schema.prisma; CMS, notification,
+// onboarding, support and member-account models were dropped. Rules the
+// schema cannot express (ID immutability, Aadhaar uniqueness among live
+// records, the review state machine) live in src/ services.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Administration & RBAC ─────────────
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  phone        String?
+  passwordHash String
+  status       AccountStatus  @default(ACTIVE)
+  roleId       String
+  role         Role           @relation(fields: [roleId], references: [id])
+  lastLoginAt  DateTime?
+  sessions     AdminSession[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([roleId])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String           @unique
+  description String?
+  isSystem    Boolean          @default(false)
+  permissions RolePermission[]
+  admins      AdminUser[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  code      String           @id
+  module    String
+  action    String
+  label     String
+  sortOrder Int              @default(0)
+  roles     RolePermission[]
+}
+
+model RolePermission {
+  roleId         String
+  role           Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionCode String
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleId, permissionCode])
+}
+
+model AdminSession {
+  id          String    @id @default(cuid())
+  adminId     String
+  admin       AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  refreshHash String    @unique
+  userAgent   String?
+  ip          String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([adminId])
+}
+
+// ───────────── Locations ─────────────
+
+model District {
+  id              String    @id @default(cuid())
+  name            String
+  code            String    @unique // 4 letters, part of the Unique ID
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  taluks          Taluk[]
+  families        Family[]
+  nativeMembers   Member[]  @relation("NativeDistrict")
+  presentMembers  Member[]  @relation("PresentDistrict")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Taluk {
+  id             String          @id @default(cuid())
+  districtId     String
+  district       District        @relation(fields: [districtId], references: [id])
+  name           String
+  code           String // 4 letters, unique within the district
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  gramPanchayats GramPanchayat[]
+  families       Family[]
+  nativeMembers  Member[]        @relation("NativeTaluk")
+  presentMembers Member[]        @relation("PresentTaluk")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([districtId, code])
+  @@unique([districtId, name])
+}
+
+model GramPanchayat {
+  id             String    @id @default(cuid())
+  talukId        String
+  taluk          Taluk     @relation(fields: [talukId], references: [id])
+  name           String
+  isActive       Boolean   @default(true)
+  sortOrder      Int       @default(0)
+  villages       Village[]
+  families       Family[]
+  nativeMembers  Member[]  @relation("NativeGp")
+  presentMembers Member[]  @relation("PresentGp")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([talukId, name])
+}
+
+model Village {
+  id              String        @id @default(cuid())
+  gramPanchayatId String
+  gramPanchayat   GramPanchayat @relation(fields: [gramPanchayatId], references: [id])
+  name            String
+  pincode         String?
+  isActive        Boolean       @default(true)
+  sortOrder       Int           @default(0)
+  families        Family[]
+  nativeMembers   Member[]      @relation("NativeVillage")
+  presentMembers  Member[]      @relation("PresentVillage")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([gramPanchayatId, name])
+}
+
+// ───────────── Master options ─────────────
+
+model MasterOption {
+  id          String   @id @default(cuid())
+  categoryKey String // GENDER, CASTE, EDUCATION, OCCUPATION, MARITAL_STATUS, RELATIONSHIP
+  code        String
+  label       String
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  genderMembers       Member[] @relation("Gender")
+  casteMembers        Member[] @relation("Caste")
+  educationMembers    Member[] @relation("Education")
+  occupationMembers   Member[] @relation("Occupation")
+  maritalMembers      Member[] @relation("Marital")
+  relationshipMembers Member[] @relation("Relationship")
+
+  @@unique([categoryKey, code])
+}
+
+// Transaction-safe counters: family serial per taluk, application numbers.
+model IdSequence {
+  scopeKey  String   @id
+  lastValue Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────── Families & members ─────────────
+
+enum FamilyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Family {
+  id               String         @id @default(cuid())
+  familyCode       String?        @unique // DIST-TALU-0000, issued at first approval
+  familySerial     Int? // the 4-digit part
+  status           FamilyStatus   @default(PENDING)
+  // Family location = head's present residential place (basis of the Unique ID).
+  districtId       String
+  district         District       @relation(fields: [districtId], references: [id])
+  talukId          String
+  taluk            Taluk          @relation(fields: [talukId], references: [id])
+  gramPanchayatId  String?
+  gramPanchayat    GramPanchayat? @relation(fields: [gramPanchayatId], references: [id])
+  villageId        String?
+  village          Village?       @relation(fields: [villageId], references: [id])
+  nextMemberNumber Int            @default(1)
+  codeIssuedAt     DateTime?
+  isTestData       Boolean        @default(false)
+  createdById      String?
+  members          Member[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([districtId, talukId])
+  @@index([status])
+}
+
+enum MemberStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CORRECTION_REQUESTED
+}
+
+enum AuthorizedStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum Channel {
+  ADMIN
+  APP
+}
+
+model Member {
+  id                     String           @id @default(cuid())
+  serialNo               Int              @unique @default(autoincrement()) // field 1, sequence
+  applicationNo          String           @unique
+  memberCode             String?          @unique // field 10, issued at approval
+  memberNumber           Int?
+  familyId               String
+  family                 Family           @relation(fields: [familyId], references: [id])
+  isHead                 Boolean          @default(false)
+  relationshipId         String?
+  relationship           MasterOption?    @relation("Relationship", fields: [relationshipId], references: [id])
+
+  fullName               String // 2
+  fatherOrHusbandName    String // 3
+  mobile                 String? // 4
+  aadhaarHash            String? // 5
+  aadhaarLast4           String?
+  aadhaarEncrypted       String?
+  genderId               String // 6
+  gender                 MasterOption     @relation("Gender", fields: [genderId], references: [id])
+  casteId                String? // 7
+  caste                  MasterOption?    @relation("Caste", fields: [casteId], references: [id])
+  nativeDistrictId       String // 8
+  nativeDistrict         District         @relation("NativeDistrict", fields: [nativeDistrictId], references: [id])
+  nativeTalukId          String
+  nativeTaluk            Taluk            @relation("NativeTaluk", fields: [nativeTalukId], references: [id])
+  nativeGramPanchayatId  String?
+  nativeGramPanchayat    GramPanchayat?   @relation("NativeGp", fields: [nativeGramPanchayatId], references: [id])
+  nativeVillageId        String?
+  nativeVillage          Village?         @relation("NativeVillage", fields: [nativeVillageId], references: [id])
+  presentDistrictId      String // 9
+  presentDistrict        District         @relation("PresentDistrict", fields: [presentDistrictId], references: [id])
+  presentTalukId         String
+  presentTaluk           Taluk            @relation("PresentTaluk", fields: [presentTalukId], references: [id])
+  presentGramPanchayatId String?
+  presentGramPanchayat   GramPanchayat?   @relation("PresentGp", fields: [presentGramPanchayatId], references: [id])
+  presentVillageId       String?
+  presentVillage         Village?         @relation("PresentVillage", fields: [presentVillageId], references: [id])
+  dateOfBirth            DateTime         @db.Date // 11
+  gotraBedagu            String? // 12
+  educationId            String? // 13
+  education              MasterOption?    @relation("Education", fields: [educationId], references: [id])
+  educationOther         String?
+  occupationId           String? // 14
+  occupation             MasterOption?    @relation("Occupation", fields: [occupationId], references: [id])
+  maritalStatusId        String? // 15
+  maritalStatus          MasterOption?    @relation("Marital", fields: [maritalStatusId], references: [id])
+  dateOfMarriage         DateTime?        @db.Date // 16
+  agricultureLand        Boolean          @default(false) // 17
+  ownSite                Boolean          @default(false) // 18
+  ownBuilding            Boolean          @default(false) // 19
+  rdNumber               String? // 20
+  postalAddress          String? // 21
+  remarks                String? // 22
+  photo                  String?
+
+  status                 MemberStatus     @default(PENDING)
+  authorizedStatus       AuthorizedStatus @default(ACTIVE)
+  archivedAt             DateTime?
+  archiveReason          String?
+  channel                Channel          @default(ADMIN)
+  isTestData             Boolean          @default(false)
+  createdById            String?
+  submittedAt            DateTime         @default(now())
+  approvedAt             DateTime?
+  approvedById           String?
+  approvals              ApprovalHistory[]
+  history                MemberHistory[]
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  appRegistrations       AppRegistration[]
+
+  @@index([familyId])
+  @@index([status])
+  @@index([aadhaarHash])
+  @@index([mobile])
+  @@index([presentDistrictId, presentTalukId])
+  @@index([nativeDistrictId, nativeTalukId])
+  @@index([dateOfBirth])
+  @@index([presentVillageId])
+  @@index([nativeVillageId])
+  @@index([genderId])
+  @@index([submittedAt])
+}
+
+// Additive member-app data. AppRegistration points to the existing Member
+// table, so admin approvals and registrations see app submissions directly.
+model MemberAccount {
+  id               String            @id @default(cuid())
+  displayName      String
+  mobile           String            @unique
+  email            String?           @unique
+  passwordHash     String
+  mobileVerifiedAt DateTime?
+  status           AccountStatus     @default(ACTIVE)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sessions         MemberSession[]
+  otpChallenges    AppOtp[]
+  registrations    AppRegistration[]
+  drafts           AppDraft[]
+}
+
+model MemberSession {
+  id          String        @id @default(cuid())
+  accountId   String
+  account     MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  refreshHash String        @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  lastUsedAt  DateTime      @default(now())
+  @@index([accountId])
+}
+
+enum AppOtpPurpose {
+  ACCOUNT_VERIFY
+  PASSWORD_RESET
+}
+
+model AppOtp {
+  id         String         @id @default(cuid())
+  accountId  String?
+  account    MemberAccount? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  purpose    AppOtpPurpose
+  target     String
+  codeHash   String
+  attempts   Int            @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime       @default(now())
+  @@index([target, purpose])
+}
+
+enum AppRegistrationStatus {
+  SUBMITTED
+  CORRECTION_REQUESTED
+  VERIFIED
+  APPROVED
+  REJECTED
+}
+
+model AppRegistration {
+  id               String                @id @default(cuid())
+  regNo            String                @unique
+  memberId         String                @unique
+  member           Member                @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  accountId        String?
+  account          MemberAccount?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  status           AppRegistrationStatus @default(SUBMITTED)
+  correctionReason String?
+  rejectionReason  String?
+  submittedAt      DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  @@index([status])
+  @@index([accountId])
+}
+
+model AppDraft {
+  id         String        @id @default(cuid())
+  accountId  String
+  account    MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  mode       String
+  familyCode String?
+  step       Int           @default(0)
+  data       Json
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  @@index([accountId])
+}
+
+enum ApprovalAction {
+  SUBMITTED
+  RESUBMITTED
+  APPROVED
+  DIRECT_APPROVED
+  REJECTED
+  CORRECTION_REQUESTED
+}
+
+model ApprovalHistory {
+  id           String         @id @default(cuid())
+  memberId     String
+  member       Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  action       ApprovalAction
+  fromStatus   MemberStatus?
+  toStatus     MemberStatus?
+  reason       String?
+  reviewerId   String?
+  reviewerName String
+  createdAt    DateTime       @default(now())
+
+  @@index([memberId])
+  @@index([createdAt])
+}
+
+model MemberHistory {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  action    String // CREATED, EDIT, AUTHORIZED_STATUS, ARCHIVED, UNARCHIVED
+  field     String?
+  oldValue  String?
+  newValue  String?
+  reason    String?
+  actorId   String?
+  actorName String
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+}
+
+model RegistrationDraft {
+  id          String   @id @default(cuid())
+  title       String?
+  familyId    String?
+  payload     Json
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdById])
+}
+
+// ───────────── Settings ─────────────
+
+model OrganizationSettings {
+  id            String   @id @default("default")
+  logoPath      String?
+  footerText    String?
+  postalAddress String?
+  updatedAt     DateTime @updatedAt
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  platform  String
+  url       String
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────── Audit ─────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorType  String // ADMIN, SYSTEM
+  actorId    String?
+  actorName  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId])
+}

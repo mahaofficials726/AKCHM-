@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/brand.dart';
+import '../../shared/i18n.dart';
 import '../../shared/notices.dart';
 import '../../shared/widgets/brand_button.dart';
 import '../../shared/widgets/brand_field.dart';
@@ -24,7 +25,9 @@ class SupportPage extends ConsumerStatefulWidget {
 
 class _SupportPageState extends ConsumerState<SupportPage> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
-  late final TextEditingController _subject = TextEditingController(text: widget.subject ?? '');
+  late final TextEditingController _subject = TextEditingController(
+    text: widget.subject ?? '',
+  );
   final TextEditingController _message = TextEditingController();
   late String _category = widget.subject == null ? 'GENERAL' : 'OTHER';
   bool _busy = false;
@@ -50,14 +53,24 @@ class _SupportPageState extends ConsumerState<SupportPage> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      final String ticket = await ref.read(profileRepositoryProvider).raiseSupport(
-        category: _category,
-        subject: _subject.text,
-        message: _message.text,
-      );
+      final String ticket = await ref
+          .read(profileRepositoryProvider)
+          .raiseSupport(
+            category: _category,
+            subject: _subject.text,
+            message: _message.text,
+          );
       if (!mounted) return;
       Navigator.of(context).pop();
-      showMessage(context, ticket.isEmpty ? 'Request sent.' : 'Request $ticket sent. The office will contact you.');
+      showMessage(
+        context,
+        t(
+          context,
+          ticket.isEmpty
+              ? 'Request sent.'
+              : 'Request {ticket} sent. The office will contact you.',
+        ).replaceAll('{ticket}', ticket),
+      );
     } on ApiException catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -80,8 +93,9 @@ class _SupportPageState extends ConsumerState<SupportPage> {
               required: true,
               value: _category,
               load: () async => _categories.keys.toList(),
-              itemLabel: (String k) => _categories[k] ?? k,
-              onChanged: (String? v) => setState(() => _category = v ?? _category),
+              itemLabel: (String k) => t(context, _categories[k] ?? k),
+              onChanged: (String? v) =>
+                  setState(() => _category = v ?? _category),
             ),
             const SizedBox(height: 14),
             BrandTextField(
@@ -89,7 +103,9 @@ class _SupportPageState extends ConsumerState<SupportPage> {
               label: 'Subject',
               hint: 'Short summary',
               maxLength: 120,
-              validator: (String? v) => (v ?? '').trim().length < 4 ? 'Add a short subject (4+ characters)' : null,
+              validator: (String? v) => (v ?? '').trim().length < 4
+                  ? t(context, 'Add a short subject (4+ characters)')
+                  : null,
             ),
             const SizedBox(height: 14),
             BrandTextField(
@@ -98,14 +114,19 @@ class _SupportPageState extends ConsumerState<SupportPage> {
               hint: 'Describe what you need',
               maxLines: 6,
               maxLength: 4000,
-              validator: (String? v) => (v ?? '').trim().length < 10 ? 'Describe the issue (10+ characters)' : null,
+              validator: (String? v) => (v ?? '').trim().length < 10
+                  ? t(context, 'Describe the issue (10+ characters)')
+                  : null,
             ),
             const SizedBox(height: 20),
             BrandButton(label: 'Send Request', busy: _busy, onPressed: _send),
             const SizedBox(height: 12),
-            const Text(
-              'Your request goes to the Mahasabha office with your name and mobile number.',
-              style: TextStyle(fontSize: 13, color: Brand.inkMuted),
+            Text(
+              t(
+                context,
+                'Your request goes to the Mahasabha office with your name and mobile number.',
+              ),
+              style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),
           ],
         ),

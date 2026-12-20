@@ -10,6 +10,8 @@ class Account {
     required this.id,
     required this.displayName,
     required this.mobile,
+    this.mobileDisplay,
+    this.profileAddress,
     this.email,
     this.mobileVerified = false,
   });
@@ -19,6 +21,8 @@ class Account {
     id: Json.string(j, 'id'),
     displayName: Json.string(j, 'displayName'),
     mobile: Json.string(j, 'mobile'),
+    mobileDisplay: Json.stringOrNull(j, 'mobileDisplay'),
+    profileAddress: Json.stringOrNull(j, 'profileAddress'),
     email: Json.stringOrNull(j, 'email'),
     mobileVerified: Json.boolean(j, 'mobileVerified'),
   );
@@ -32,11 +36,35 @@ class Account {
   /// Login mobile number (10 digits).
   final String mobile;
 
+  /// Full number supplied by the backend, when available.
+  final String? mobileDisplay;
+
+  /// Optional address saved for this account.
+  final String? profileAddress;
+
+  /// Full display number without adding a duplicate country code.
+  String get formattedMobile {
+    final String displayed = formatMobile(mobileDisplay ?? '');
+    return displayed.isNotEmpty ? displayed : formatMobile(mobile);
+  }
+
   /// Optional email.
   final String? email;
 
   /// Whether the mobile number was confirmed by OTP.
   final bool mobileVerified;
+}
+
+/// Formats the account's Indian mobile number consistently for display.
+String formatMobile(String value) {
+  final String digits = value.replaceAll(RegExp(r'\D'), '');
+  if (digits == '91') return '';
+  if (digits.length == 12 && digits.startsWith('91')) {
+    return '+91 ${digits.substring(2)}';
+  }
+  if (digits.length == 10) return '+91 $digits';
+  if (value.trim().startsWith('+') && digits.isNotEmpty) return '+$digits';
+  return value.trim();
 }
 
 /// Result of creating an account.
@@ -226,7 +254,8 @@ class AuthRepository {
   /// Signs out on the server (best effort) and forgets the tokens.
   Future<void> logout() async {
     try {
-      if (await _api.tokenStore.read() != null) await _api.post('/member/auth/logout');
+      if (await _api.tokenStore.read() != null)
+        await _api.post('/member/auth/logout');
     } on ApiException {
       // Signing out locally is what matters.
     } finally {

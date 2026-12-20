@@ -322,6 +322,7 @@ model Member {
 model MemberAccount {
   id               String            @id @default(cuid())
   displayName      String
+  profileAddress   String?
   mobile           String            @unique
   email            String?           @unique
   passwordHash     String

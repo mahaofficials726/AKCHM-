@@ -137,7 +137,7 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
                       icon: Icons.assignment_outlined,
                       text: t(
                         context,
-                        'No registrations yet. Register yourself and your family members to receive your Personal ID.',
+                        'No registrations yet. Register yourself and other people in your family to receive your Personal ID.',
                       ),
                       action: t(context, 'Start Registration'),
                       onAction: _new,

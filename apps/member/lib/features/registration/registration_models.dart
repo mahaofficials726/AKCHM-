@@ -92,7 +92,7 @@ class RegistrationConfig {
   /// Field rules by field key.
   final Map<String, FieldRule> fields;
 
-  /// Dropdown options by list key (`GENDER`, `CASTE_CATEGORY`, ...).
+  /// Dropdown options by list key (`GENDER`, `CASTE`, ...).
   final Map<String, List<Option>> options;
 
   /// Whether members may register through the app.
@@ -192,7 +192,7 @@ class RegistrationSummary {
       id: Json.string(j, 'id'),
       status: status,
       regNo: Json.stringOrNull(j, 'regNo'),
-      title: 'Member Registration',
+      title: 'Person Registration',
       memberName: Json.string(j, 'memberName'),
       memberCode: Json.stringOrNull(j, 'memberCode'),
       date: Json.date(j, 'submittedAt'),
@@ -206,7 +206,7 @@ class RegistrationSummary {
   factory RegistrationSummary.fromDraft(Draft d) => RegistrationSummary(
     id: d.id,
     status: RegStatus.draft,
-    title: 'Member Registration',
+    title: 'Person Registration',
     memberName: '${d.data['fullName'] ?? ''}'.trim().isEmpty
         ? 'Unnamed'
         : '${d.data['fullName']}',

@@ -183,11 +183,9 @@ class _RegistrationWizardPageState
         );
         showMessage(
           context,
-          tf(
-            context,
-            'Please complete "{title}".',
-            <String, Object?>{'title': t(context, wizardSteps[i].title)},
-          ),
+          tf(context, 'Please complete "{title}".', <String, Object?>{
+            'title': t(context, wizardSteps[i].title),
+          }),
           error: true,
         );
         return;
@@ -465,114 +463,111 @@ class _RegistrationWizardPageState
     final bool married = f.isMarried(c.config.list('MARITAL_STATUS'));
     String yn(bool? v) => v == null ? '—' : t(context, v ? 'Yes' : 'No');
     String clean(String s) => s.trim().isEmpty ? '—' : s.trim();
-    final List<(int, List<(String, String)>)> sections =
-        <(int, List<(String, String)>)>[
+    final List<(int, List<(String, String)>)>
+    sections = <(int, List<(String, String)>)>[
+      (
+        0,
+        <(String, String)>[
           (
-            0,
-            <(String, String)>[
-              (
-                t(context, 'Registering'),
-                t(context, f.isSelf ? 'Myself' : 'A family member'),
-              ),
-              (t(context, 'Full name'), clean(f.fullName)),
-              (
-                t(context, "Father's / Husband's name"),
-                clean(f.fatherOrGuardianName),
-              ),
-              (t(context, 'Gender'), c.label('GENDER', f.genderId)),
-              (
-                t(context, 'Date of birth'),
-                f.dateOfBirth == null
-                    ? '—'
-                    : '${DateField.format(f.dateOfBirth!)} (${tf(context, '{age} years', <String, Object?>{'age': f.age})})',
-              ),
-              (
-                t(context, 'Mobile'),
-                f.mobile.isEmpty ? '—' : '+91 ${f.mobile}',
-              ),
-            ],
+            t(context, 'Registering'),
+            t(context, f.isSelf ? 'Myself' : 'A person in my family'),
           ),
+          (t(context, 'Full name'), clean(f.fullName)),
           (
-            1,
-            <(String, String)>[
-              (t(context, 'Email'), clean(f.email)),
-              (
-                t(context, 'Aadhaar'),
-                f.aadhaar.length == 12
-                    ? 'XXXX XXXX ${f.aadhaar.substring(8)}'
-                    : (f.aadhaar.isEmpty ? '—' : f.aadhaar),
-              ),
-              (t(context, 'Postal address'), clean(f.postalAddress)),
-              if (!_resubmit && f.mode == FamilyMode.newFamily)
-                (t(context, 'PIN code'), clean(f.pincode)),
-            ],
+            t(context, "Father's / Husband's name"),
+            clean(f.fatherOrGuardianName),
           ),
+          (t(context, 'Gender'), c.label('GENDER', f.genderId)),
           (
-            2,
-            <(String, String)>[
-              (t(context, 'Caste'), c.label('CASTE_CATEGORY', f.casteCategoryId)),
-              (t(context, 'Gotra / Bedagu'), clean(f.gotraBedagu)),
-              (t(context, 'RD No.'), clean(f.rdNumber)),
-            ],
+            t(context, 'Date of birth'),
+            f.dateOfBirth == null
+                ? '—'
+                : '${DateField.format(f.dateOfBirth!)} (${tf(context, '{age} years', <String, Object?>{'age': f.age})})',
           ),
+          (t(context, 'Mobile'), f.mobile.isEmpty ? '—' : '+91 ${f.mobile}'),
+        ],
+      ),
+      (
+        1,
+        <(String, String)>[
+          (t(context, 'Email'), clean(f.email)),
           (
-            3,
-            <(String, String)>[
-              (
-                t(context, 'Native place'),
-                f.native.isEmpty ? '—' : f.native.describe(),
-              ),
-            ],
+            t(context, 'Aadhaar'),
+            f.aadhaar.length == 12
+                ? 'XXXX XXXX ${f.aadhaar.substring(8)}'
+                : (f.aadhaar.isEmpty ? '—' : f.aadhaar),
           ),
+          (t(context, 'Postal address'), clean(f.postalAddress)),
+          if (!_resubmit && f.mode == FamilyMode.newFamily)
+            (t(context, 'PIN code'), clean(f.pincode)),
+        ],
+      ),
+      (
+        2,
+        <(String, String)>[
+          (t(context, 'Caste'), c.label('CASTE', f.casteCategoryId)),
+          (t(context, 'Gotra / Bedagu'), clean(f.gotraBedagu)),
+          (t(context, 'RD No.'), clean(f.rdNumber)),
+        ],
+      ),
+      (
+        3,
+        <(String, String)>[
           (
-            4,
-            <(String, String)>[
-              if (_resubmit)
-                (t(context, 'Family ID'), clean(f.familyCode))
-              else if (f.mode == FamilyMode.newFamily)
-                (
-                  t(context, 'Present residence'),
-                  f.present.isEmpty ? '—' : f.present.describe(),
-                )
-              else ...<(String, String)>[
-                (t(context, 'Family ID'), clean(f.familyCode.toUpperCase())),
-                (t(context, 'Family'), f.family?.place ?? '—'),
-              ],
-              if (f.mode == FamilyMode.existingFamily)
-                (
-                  t(context, 'Relationship to head'),
-                  c.label('RELATIONSHIP', f.relationshipId),
-                ),
-            ],
+            t(context, 'Native place'),
+            f.native.isEmpty ? '—' : f.native.describe(),
           ),
+        ],
+      ),
+      (
+        4,
+        <(String, String)>[
+          if (_resubmit)
+            (t(context, 'Family ID'), clean(f.familyCode))
+          else if (f.mode == FamilyMode.newFamily)
+            (
+              t(context, 'Present residence'),
+              f.present.isEmpty ? '—' : f.present.describe(),
+            )
+          else ...<(String, String)>[
+            (t(context, 'Family ID'), clean(f.familyCode.toUpperCase())),
+            (t(context, 'Family'), f.family?.place ?? '—'),
+          ],
+          if (f.mode == FamilyMode.existingFamily)
+            (
+              t(context, 'Relationship to head'),
+              c.label('RELATIONSHIP', f.relationshipId),
+            ),
+        ],
+      ),
+      (
+        5,
+        <(String, String)>[
+          (t(context, 'Qualification'), c.label('EDUCATION', f.educationId)),
+          (t(context, 'Job'), c.label('OCCUPATION', f.occupationId)),
+        ],
+      ),
+      (
+        6,
+        <(String, String)>[
           (
-            5,
-            <(String, String)>[
-              (t(context, 'Qualification'), c.label('EDUCATION', f.educationId)),
-              (t(context, 'Job'), c.label('OCCUPATION', f.occupationId)),
-            ],
+            t(context, 'Marital status'),
+            c.label('MARITAL_STATUS', f.maritalStatusId),
           ),
-          (
-            6,
-            <(String, String)>[
-              (
-                t(context, 'Marital status'),
-                c.label('MARITAL_STATUS', f.maritalStatusId),
-              ),
-              if (married)
-                (
-                  t(context, 'Date of marriage'),
-                  f.dateOfMarriage == null
-                      ? '—'
-                      : DateField.format(f.dateOfMarriage!),
-                ),
-              (t(context, 'Agriculture land'), yn(f.agricultureLand)),
-              (t(context, 'Own site'), yn(f.ownSite)),
-              (t(context, 'Own building'), yn(f.ownBuilding)),
-              (t(context, 'Remarks'), clean(f.remarks)),
-            ],
-          ),
-        ];
+          if (married)
+            (
+              t(context, 'Date of marriage'),
+              f.dateOfMarriage == null
+                  ? '—'
+                  : DateField.format(f.dateOfMarriage!),
+            ),
+          (t(context, 'Agriculture land'), yn(f.agricultureLand)),
+          (t(context, 'Own site'), yn(f.ownSite)),
+          (t(context, 'Own building'), yn(f.ownBuilding)),
+          (t(context, 'Remarks'), clean(f.remarks)),
+        ],
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -852,11 +847,9 @@ class _ReviewCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: tf(
-                  context,
-                  'Edit {title}',
-                  <String, Object?>{'title': title},
-                ),
+                tooltip: tf(context, 'Edit {title}', <String, Object?>{
+                  'title': title,
+                }),
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined, color: Brand.maroon),
               ),

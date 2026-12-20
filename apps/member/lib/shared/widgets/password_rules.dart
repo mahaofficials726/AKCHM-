@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
+import '../i18n.dart';
 import '../validators.dart';
 
 /// The three password rules, each ticked green once [password] meets it.
@@ -22,15 +23,17 @@ class PasswordRules extends StatelessWidget {
       child: Column(
         children: <Widget>[
           _Rule(
-            text: 'Minimum ${Validators.passwordMinLength} characters',
+            text: tf(context, 'Minimum {count} characters', <String, Object?>{
+              'count': Validators.passwordMinLength,
+            }),
             met: Validators.hasMinLength(password),
           ),
           _Rule(
-            text: 'At least one number',
+            text: t(context, 'At least one number'),
             met: Validators.hasNumber(password),
           ),
           _Rule(
-            text: 'At least one uppercase letter',
+            text: t(context, 'At least one uppercase letter'),
             met: Validators.hasUppercase(password),
           ),
         ],
@@ -48,7 +51,7 @@ class _Rule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$text, ${met ? 'met' : 'not met'}',
+      label: '${t(context, text)}, ${t(context, met ? 'met' : 'not met')}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -62,7 +65,7 @@ class _Rule extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                text,
+                t(context, text),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

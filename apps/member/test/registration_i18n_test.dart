@@ -90,13 +90,19 @@ void main() {
     await _pumpKn(tester, RegistrationWizardPage(draft: draft));
 
     expect(find.text('ವೈಯಕ್ತಿಕ ನೋಂದಣಿ'), findsOneWidget);
-    expect(find.text('ಹಂತ 8 ರಲ್ಲಿ 8 : ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸಲ್ಲಿಸಿ'), findsOneWidget);
-    expect(find.text('ಸಲ್ಲಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.'), findsOneWidget);
+    expect(
+      find.text('ಹಂತ 8 ರಲ್ಲಿ 8 : ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸಲ್ಲಿಸಿ'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('ಸಲ್ಲಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.'),
+      findsOneWidget,
+    );
     expect(find.text('ನೋಂದಣಿ ಸಲ್ಲಿಸಿ'), findsOneWidget);
     expect(find.text('ಕರಡು ಉಳಿಸಿ'), findsOneWidget);
     expect(find.textContaining('ಮಹಿಳೆ'), findsOneWidget);
     expect(find.textContaining('ಅವಿವಾಹಿತ'), findsOneWidget);
-    expect(find.textContaining('ಮಾಲ ದಾಸರಿ'), findsOneWidget);
+    expect(find.textContaining('ಮಾಲಾದಾಸರಿ'), findsOneWidget);
   });
 
   testWidgets('registration wizard steps render Kannada labels', (
@@ -112,11 +118,32 @@ void main() {
     expect(find.text('ಹಂತ 1 ರಲ್ಲಿ 8 : ವೈಯಕ್ತಿಕ ಮತ್ತು ಗುರುತು'), findsOneWidget);
     expect(find.text('ಈ ನೋಂದಣಿ ಯಾರಿಗಾಗಿ'), findsOneWidget);
     expect(find.text('ನನಗಾಗಿ'), findsOneWidget);
-    expect(find.text('ಕುಟುಂಬದ ಸದಸ್ಯರಿಗಾಗಿ'), findsOneWidget);
+    expect(find.text('ನನ್ನ ಕುಟುಂಬದ ವ್ಯಕ್ತಿಗಾಗಿ'), findsOneWidget);
     expect(find.text('ಪುರುಷ'), findsOneWidget);
     expect(find.text('ಮಹಿಳೆ'), findsOneWidget);
     expect(find.text('ಮುಂದುವರಿಸಿ'), findsOneWidget);
   });
+
+  testWidgets(
+    'registration wizard loads caste choices from backend CASTE options',
+    (WidgetTester tester) async {
+      final Draft draft = Draft(
+        id: 'd1',
+        mode: 'NEW_FAMILY',
+        step: 2,
+        data: <String, dynamic>{},
+      );
+      await _pumpKn(tester, RegistrationWizardPage(draft: draft));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('field-casteCategoryId')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ಚೆನ್ನದಾಸರ್'), findsOneWidget);
+      expect(find.text('ಬೋಳೆಯ ದಾಸರ್'), findsOneWidget);
+      expect(find.text('ಮಾಲಾದಾಸರಿ'), findsOneWidget);
+      expect(find.text('ಹೊಲೆಯದಾಸರಿ'), findsOneWidget);
+    },
+  );
 
   testWidgets('registration success page renders Kannada labels', (
     WidgetTester tester,
@@ -154,31 +181,38 @@ void main() {
     WidgetTester tester,
   ) async {
     final FakeBackend backend = FakeBackend()
-      ..on('GET', '/me/registrations/reg1', (_) => (200, <String, Object?>{
-        'id': 'reg1',
-        'regNo': 'REG-2026-000045',
-        'status': 'CORRECTION_REQUESTED',
-        'correctionReason': 'Fix photo',
-        'member': <String, Object?>{
-          'serialNo': 1,
-          'memberCode': 'BENG-ANEK-0001-01',
-          'familyCode': 'BENG-ANEK-0001',
-          'fullName': 'Asha Nair',
-          'gender': 'Female',
-          'casteCategory': 'Mala Dasari',
-          'education': 'Graduate',
-          'occupation': 'Government',
-          'maritalStatus': 'Unmarried',
-          'agricultureLand': true,
-          'ownSite': false,
-        },
-        'timeline': <Object>[
+      ..on(
+        'GET',
+        '/me/registrations/reg1',
+        (_) => (
+          200,
           <String, Object?>{
-            'action': 'SUBMITTED',
-            'at': '2026-12-14T10:00:00Z',
+            'id': 'reg1',
+            'regNo': 'REG-2026-000045',
+            'status': 'CORRECTION_REQUESTED',
+            'correctionReason': 'Fix photo',
+            'member': <String, Object?>{
+              'serialNo': 1,
+              'memberCode': 'BENG-ANEK-0001-01',
+              'familyCode': 'BENG-ANEK-0001',
+              'fullName': 'Asha Nair',
+              'gender': 'Female',
+              'casteCategory': 'Mala Dasari',
+              'education': 'Graduate',
+              'occupation': 'Government',
+              'maritalStatus': 'Unmarried',
+              'agricultureLand': true,
+              'ownSite': false,
+            },
+            'timeline': <Object>[
+              <String, Object?>{
+                'action': 'SUBMITTED',
+                'at': '2026-12-14T10:00:00Z',
+              },
+            ],
           },
-        ],
-      }));
+        ),
+      );
     await _pumpKn(
       tester,
       const RegistrationDetailPage(id: 'reg1'),
@@ -189,7 +223,7 @@ void main() {
     expect(find.text('ತಿದ್ದುಪಡಿ ಮಾಡಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ'), findsOneWidget);
     expect(find.text('ಗುರುತು'), findsOneWidget);
     expect(find.text('ಮಹಿಳೆ'), findsOneWidget);
-    expect(find.text('ಮಾಲ ದಾಸರಿ'), findsOneWidget);
+    expect(find.text('ಮಾಲಾದಾಸರಿ'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('ಮದುವೆ ಮತ್ತು ಆಸ್ತಿ'),
       300,
@@ -200,4 +234,3 @@ void main() {
     expect(find.text('ಇಲ್ಲ'), findsOneWidget);
   });
 }
-

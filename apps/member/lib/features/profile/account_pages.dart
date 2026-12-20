@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/brand.dart';
+import '../../shared/i18n.dart';
 import '../../shared/notices.dart';
 import '../../shared/validators.dart';
 import '../../shared/widgets/brand_button.dart';
@@ -12,7 +13,7 @@ import '../../shared/widgets/tab_header.dart';
 import '../auth/auth_repository.dart';
 import 'profile_repository.dart';
 
-/// Edit the account's display name and email.
+/// Edit the account's display name, address and email.
 class EditProfilePage extends ConsumerStatefulWidget {
   /// Creates the page.
   const EditProfilePage({super.key, required this.profile});
@@ -26,14 +27,22 @@ class EditProfilePage extends ConsumerStatefulWidget {
 
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
-  late final TextEditingController _name = TextEditingController(text: widget.profile.account.displayName);
-  late final TextEditingController _email = TextEditingController(text: widget.profile.account.email ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.profile.account.displayName,
+  );
+  late final TextEditingController _address = TextEditingController(
+    text: widget.profile.address ?? '',
+  );
+  late final TextEditingController _email = TextEditingController(
+    text: widget.profile.account.email ?? '',
+  );
   Map<String, String> _errors = const <String, String>{};
   bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _address.dispose();
     _email.dispose();
     super.dispose();
   }
@@ -43,8 +52,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref.read(profileRepositoryProvider).update(displayName: _name.text, email: _email.text);
-      ref.invalidate(profileProvider);
+      final Profile updated = await ref
+          .read(profileRepositoryProvider)
+          .update(
+            displayName: _name.text,
+            address: _address.text,
+            email: _email.text,
+          );
+      ref.read(profileProvider.notifier).setProfile(updated);
       if (!mounted) return;
       Navigator.of(context).pop();
       showMessage(context, 'Profile updated.');
@@ -60,39 +75,66 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     return SubPage(
-      title: 'Edit Profile',
+      title: widget.profile.registrationIncomplete
+          ? 'Complete Profile'
+          : 'Edit Profile',
       child: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: <Widget>[
             BrandTextField(
+              key: const ValueKey<String>('profileDisplayName'),
               controller: _name,
-              label: 'Name',
-              hint: 'Your name',
+              label: 'Display Name',
+              hint: 'Enter your display name',
               icon: Icons.person_outline_rounded,
               textCapitalization: TextCapitalization.words,
-              validator: Validators.name,
+              validator: tValidator(context, Validators.name),
               serverError: _errors['displayName'],
             ),
             const SizedBox(height: 14),
             BrandTextField(
+              key: const ValueKey<String>('profileAddress'),
+              controller: _address,
+              label: 'Address',
+              hint: 'Enter your address',
+              icon: Icons.location_on_outlined,
+              maxLines: 3,
+              maxLength: 500,
+              validator: (String? value) => (value ?? '').length > 500
+                  ? t(context, 'Use at most 500 characters')
+                  : null,
+              serverError: _errors['address'],
+            ),
+            const SizedBox(height: 14),
+            BrandTextField(
+              key: const ValueKey<String>('profileEmail'),
               controller: _email,
               label: 'Email Address',
               hint: 'Email (optional)',
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
-              validator: Validators.optionalEmail,
+              validator: tValidator(context, Validators.optionalEmail),
               serverError: _errors['email'],
             ),
             const SizedBox(height: 8),
-            Text(
-              'Mobile number: +91 ${widget.profile.account.mobile} (used to sign in; cannot be changed here).',
-              style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: t(context, 'Mobile Number'),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              child: Text(
+                widget.profile.account.formattedMobile.isEmpty
+                    ? t(context, 'Mobile number unavailable')
+                    : widget.profile.account.formattedMobile,
+                style: const TextStyle(fontSize: 15, color: Brand.ink),
+              ),
             ),
             const SizedBox(height: 20),
-            BrandButton(label: 'Save', busy: _busy, onPressed: _save),
+            BrandButton(label: 'Save Changes', busy: _busy, onPressed: _save),
           ],
         ),
       ),
@@ -130,7 +172,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref.read(authRepositoryProvider).changePassword(_current.text, _next.text);
+      await ref
+          .read(authRepositoryProvider)
+          .changePassword(_current.text, _next.text);
       if (!mounted) return;
       Navigator.of(context).pop();
       showMessage(context, 'Password changed.');
@@ -159,7 +203,10 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
               icon: Icons.lock_outline_rounded,
               password: true,
               autofillHints: const <String>[AutofillHints.password],
-              validator: Validators.required('Enter your current password'),
+              validator: tValidator(
+                context,
+                Validators.required('Enter your current password'),
+              ),
               serverError: _errors['currentPassword'],
             ),
             const SizedBox(height: 14),
@@ -170,7 +217,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
               icon: Icons.lock_outline_rounded,
               password: true,
               autofillHints: const <String>[AutofillHints.newPassword],
-              validator: Validators.newPassword,
+              validator: tValidator(context, Validators.newPassword),
               serverError: _errors['newPassword'],
               onChanged: (_) => setState(() {}),
             ),
@@ -182,12 +229,19 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
               icon: Icons.lock_outline_rounded,
               password: true,
               textInputAction: TextInputAction.done,
-              validator: Validators.confirmPassword(() => _next.text),
+              validator: tValidator(
+                context,
+                Validators.confirmPassword(() => _next.text),
+              ),
             ),
             const SizedBox(height: 12),
             PasswordRules(password: _next.text),
             const SizedBox(height: 20),
-            BrandButton(label: 'Change Password', busy: _busy, onPressed: _save),
+            BrandButton(
+              label: 'Change Password',
+              busy: _busy,
+              onPressed: _save,
+            ),
           ],
         ),
       ),
@@ -201,20 +255,28 @@ class NotificationSettingsPage extends ConsumerStatefulWidget {
   const NotificationSettingsPage({super.key});
 
   @override
-  ConsumerState<NotificationSettingsPage> createState() => _NotificationSettingsPageState();
+  ConsumerState<NotificationSettingsPage> createState() =>
+      _NotificationSettingsPageState();
 }
 
-class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsPage> {
-  late Future<Map<String, bool>> _load = ref.read(profileRepositoryProvider).notificationPreferences();
+class _NotificationSettingsPageState
+    extends ConsumerState<NotificationSettingsPage> {
+  late Future<Map<String, bool>> _load = ref
+      .read(profileRepositoryProvider)
+      .notificationPreferences();
   Map<String, bool>? _prefs;
   bool _saving = false;
 
-  static const Map<String, (String, String)> _labels = <String, (String, String)>{
-    'push': ('App notifications', 'Status updates on this phone'),
-    'sms': ('SMS', 'Text messages to your mobile number'),
-    'email': ('Email', 'Messages to your email address'),
-    'announcements': ('Announcements', 'News and events from the Mahasabha'),
-  };
+  static const Map<String, (String, String)> _labels =
+      <String, (String, String)>{
+        'push': ('App notifications', 'Status updates on this phone'),
+        'sms': ('SMS', 'Text messages to your mobile number'),
+        'email': ('Email', 'Messages to your email address'),
+        'announcements': (
+          'Announcements',
+          'News and events from the Mahasabha',
+        ),
+      };
 
   Future<void> _set(String key, bool value) async {
     final Map<String, bool> before = Map<String, bool>.of(_prefs!);
@@ -223,7 +285,9 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
       _saving = true;
     });
     try {
-      await ref.read(profileRepositoryProvider).saveNotificationPreferences(_prefs!);
+      await ref
+          .read(profileRepositoryProvider)
+          .saveNotificationPreferences(_prefs!);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _prefs = before);
@@ -241,13 +305,22 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
         future: _load,
         builder: (BuildContext context, AsyncSnapshot<Map<String, bool>> snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator(color: Brand.maroon));
+            return const Center(
+              child: CircularProgressIndicator(color: Brand.maroon),
+            );
           }
           if (snap.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => _load = ref.read(profileRepositoryProvider).notificationPreferences()),
-                child: Text('${errorText(snap.error!)}\nTap to retry.', textAlign: TextAlign.center),
+                onPressed: () => setState(
+                  () => _load = ref
+                      .read(profileRepositoryProvider)
+                      .notificationPreferences(),
+                ),
+                child: Text(
+                  '${t(context, errorText(snap.error!))}\n${t(context, 'Tap to retry.')}',
+                  textAlign: TextAlign.center,
+                ),
               ),
             );
           }
@@ -255,19 +328,26 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           return ListView(
             padding: const EdgeInsets.all(16),
             children: <Widget>[
-              for (final MapEntry<String, (String, String)> e in _labels.entries)
+              for (final MapEntry<String, (String, String)> e
+                  in _labels.entries)
                 SwitchListTile(
                   activeThumbColor: Brand.maroon,
-                  title: Text(e.value.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(e.value.$2),
+                  title: Text(
+                    t(context, e.value.$1),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(t(context, e.value.$2)),
                   value: _prefs![e.key] ?? true,
                   onChanged: _saving ? null : (bool v) => _set(e.key, v),
                 ),
-              const Padding(
-                padding: EdgeInsets.all(16),
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Text(
-                  'One-time passwords (OTP) are always sent, whatever you choose here.',
-                  style: TextStyle(fontSize: 13, color: Brand.inkMuted),
+                  t(
+                    context,
+                    'One-time passwords (OTP) are always sent, whatever you choose here.',
+                  ),
+                  style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
                 ),
               ),
             ],

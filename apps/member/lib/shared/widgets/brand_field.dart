@@ -143,7 +143,9 @@ class _BrandTextFieldState extends State<BrandTextField> {
       autofillHints: widget.autofillHints,
       validator: widget.validator,
       onChanged: widget.onChanged,
-      forceErrorText: widget.serverError,
+      forceErrorText: widget.serverError == null
+          ? null
+          : t(context, widget.serverError!),
       maxLines: widget.password ? 1 : widget.maxLines,
       minLines: widget.maxLines > 1 ? 2 : null,
       maxLength: widget.maxLength,
@@ -172,19 +174,24 @@ class _BrandTextFieldState extends State<BrandTextField> {
           minHeight: 48,
         ),
         counterText: '',
-        suffixIcon: widget.suffixIcon ?? (widget.password
-            ? IconButton(
-                onPressed: () => setState(() => _hidden = !_hidden),
-                tooltip: t(context, _hidden ? 'Show password' : 'Hide password'),
-                icon: Icon(
-                  _hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 22,
-                  color: Brand.ink,
-                ),
-              )
-            : null),
+        suffixIcon:
+            widget.suffixIcon ??
+            (widget.password
+                ? IconButton(
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                    tooltip: t(
+                      context,
+                      _hidden ? 'Show password' : 'Hide password',
+                    ),
+                    icon: Icon(
+                      _hidden
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 22,
+                      color: Brand.ink,
+                    ),
+                  )
+                : null),
         border: _border(Brand.fieldBorder),
         enabledBorder: _border(Brand.fieldBorder),
         focusedBorder: _border(Brand.maroon, 1.6),
@@ -195,10 +202,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
     if (widget.label == null) return field;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        FieldLabel(widget.label!),
-        field,
-      ],
+      children: <Widget>[FieldLabel(widget.label!), field],
     );
   }
 }

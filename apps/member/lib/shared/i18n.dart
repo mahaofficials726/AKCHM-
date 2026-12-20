@@ -7,11 +7,7 @@ String t(BuildContext context, String english) {
 }
 
 /// Returns a translated template with `{key}` placeholders filled from [args].
-String tf(
-  BuildContext context,
-  String template,
-  Map<String, Object?> args,
-) {
+String tf(BuildContext context, String template, Map<String, Object?> args) {
   String out = t(context, template);
   for (final MapEntry<String, Object?> entry in args.entries) {
     out = out.replaceAll('{${entry.key}}', '${entry.value ?? ''}');
@@ -60,7 +56,7 @@ const Map<String, String> _kn = <String, String>{
   'To provide accessible community services, promote welfare and education, and create opportunities for all our people.':
       'ಸುಲಭವಾಗಿ ದೊರೆಯುವ ಸಮುದಾಯ ಸೇವೆಗಳನ್ನು ಒದಗಿಸಿ, ಕಲ್ಯಾಣ ಮತ್ತು ಶಿಕ್ಷಣವನ್ನು ಉತ್ತೇಜಿಸಿ, ನಮ್ಮ ಎಲ್ಲ ಜನರಿಗೆ ಅವಕಾಶಗಳನ್ನು ಸೃಷ್ಟಿಸುವುದು.',
   'Namaskara': 'ನಮಸ್ಕಾರ',
-  'Register a Family Member': 'ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ನೋಂದಾಯಿಸಿ',
+  'Register a Person in Your Family': 'ನಿಮ್ಮ ಕುಟುಂಬದ ವ್ಯಕ್ತಿಯನ್ನು ನೋಂದಾಯಿಸಿ',
   'Start Registration': 'ನೋಂದಣಿ ಪ್ರಾರಂಭಿಸಿ',
   'Education Support': 'ಶಿಕ್ಷಣ ಸಹಾಯ',
   'Health Support': 'ಆರೋಗ್ಯ ಸಹಾಯ',
@@ -101,18 +97,76 @@ const Map<String, String> _kn = <String, String>{
       'ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಐಡಿಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಅದನ್ನು ಬಳಸಿ ಲಾಗಿನ್ ಮಾಡಬಹುದು.',
   'Your Personal ID is made from the present district and taluk, e.g. BENG-ANEK-0001-01.':
       'ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಐಡಿಯನ್ನು ಪ್ರಸ್ತುತ ಜಿಲ್ಲೆ ಮತ್ತು ತಾಲ್ಲೂಕಿನ ಆಧಾರದ ಮೇಲೆ ರಚಿಸಲಾಗುತ್ತದೆ, ಉದಾ: BENG-ANEK-0001-01.',
-  'No registrations yet. Register yourself and your family members to receive your Personal ID.':
-      'ಇನ್ನೂ ಯಾವುದೇ ನೋಂದಣಿಗಳಿಲ್ಲ. ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಐಡಿ ಪಡೆಯಲು ನಿಮ್ಮನ್ನು ಮತ್ತು ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ನೋಂದಾಯಿಸಿ.',
+  'No registrations yet. Register yourself and other people in your family to receive your Personal ID.':
+      'ಇನ್ನೂ ಯಾವುದೇ ನೋಂದಣಿಗಳಿಲ್ಲ. ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಐಡಿ ಪಡೆಯಲು ನಿಮ್ಮನ್ನು ಮತ್ತು ನಿಮ್ಮ ಕುಟುಂಬದ ಇತರ ವ್ಯಕ್ತಿಗಳನ್ನು ನೋಂದಾಯಿಸಿ.',
   'Enter your password': 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'I agree to the ': 'ನಾನು ಇದಕ್ಕೆ ಸಮ್ಮತಿಸುತ್ತೇನೆ: ',
   ' and ': ' ಮತ್ತು ',
   'Edit Profile': 'ಪ್ರೊಫೈಲ್ ತಿದ್ದುಪಡಿ',
+  'Complete Profile': 'ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ',
+  'Save Changes': 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ',
+  'Display Name': 'ಪ್ರದರ್ಶನ ಹೆಸರು',
+  'Address': 'ವಿಳಾಸ',
+  'Registration Status: {status}': 'ನೋಂದಣಿ ಸ್ಥಿತಿ: {status}',
+  'Display Name: {name}': 'ಪ್ರದರ್ಶನ ಹೆಸರು: {name}',
+  'Address: {address}': 'ವಿಳಾಸ: {address}',
+  'Not provided': 'ಒದಗಿಸಿಲ್ಲ',
+  'Not Registered': 'ನೋಂದಾಯಿಸಲಾಗಿಲ್ಲ',
+  'Registration Incomplete': 'ನೋಂದಣಿ ಅಪೂರ್ಣ',
+  'Registered': 'ನೋಂದಾಯಿಸಲಾಗಿದೆ',
+  'Enter your display name': 'ನಿಮ್ಮ ಪ್ರದರ್ಶನ ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
+  'Enter your address': 'ನಿಮ್ಮ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ',
+  'Profile updated.': 'ಪ್ರೊಫೈಲ್ ನವೀಕರಿಸಲಾಗಿದೆ.',
+  'Password changed.': 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ.',
   'Change Password': 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ',
+  'Current Password': 'ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್',
+  'Enter current password': 'ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
+  'Enter your current password': 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'Notification Settings': 'ಅಧಿಸೂಚನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+  'App notifications': 'ಅಪ್ಲಿಕೇಶನ್ ಅಧಿಸೂಚನೆಗಳು',
+  'Status updates on this phone': 'ಈ ಫೋನ್‌ನಲ್ಲಿನ ಸ್ಥಿತಿ ನವೀಕರಣಗಳು',
+  'SMS': 'SMS',
+  'Text messages to your mobile number': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಗೆ ಪಠ್ಯ ಸಂದೇಶಗಳು',
+  'Messages to your email address': 'ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಸಂದೇಶಗಳು',
+  'News and events from the Mahasabha': 'ಮಹಾಸಭೆಯ ಸುದ್ದಿ ಮತ್ತು ಕಾರ್ಯಕ್ರಮಗಳು',
+  'One-time passwords (OTP) are always sent, whatever you choose here.':
+      'ನೀವು ಇಲ್ಲಿ ಏನನ್ನು ಆಯ್ಕೆ ಮಾಡಿದರೂ, ಒಂದು ಬಾರಿಯ ಪಾಸ್‌ವರ್ಡ್‌ಗಳನ್ನು (OTP) ಯಾವಾಗಲೂ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
+  'Tap to retry.': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಒತ್ತಿ.',
   'Language': 'ಭಾಷೆ',
+  'English': 'ಇಂಗ್ಲಿಷ್',
+  'Kannada': 'ಕನ್ನಡ',
+  'Select Language': 'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+  'Language saved.': 'ಭಾಷೆಯನ್ನು ಉಳಿಸಲಾಗಿದೆ.',
+  'Please choose a JPG, PNG or WebP photo.':
+      'ದಯವಿಟ್ಟು JPG, PNG ಅಥವಾ WebP ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.',
+  'Profile photo updated.': 'ಪ್ರೊಫೈಲ್ ಫೋಟೋ ನವೀಕರಿಸಲಾಗಿದೆ.',
   'Help & Support': 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ',
+  'We are here to help': 'ಸಹಾಯ ಮಾಡಲು ನಾವು ಇದ್ದೇವೆ',
+  'Topic': 'ವಿಷಯ',
+  'General question': 'ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆ',
+  'Account / sign-in': 'ಖಾತೆ / ಲಾಗಿನ್',
+  'Correct my details': 'ನನ್ನ ವಿವರಗಳನ್ನು ಸರಿಪಡಿಸಿ',
+  'App problem': 'ಅಪ್ಲಿಕೇಶನ್ ಸಮಸ್ಯೆ',
+  'Privacy': 'ಗೌಪ್ಯತೆ',
+  'Other / services': 'ಇತರೆ / ಸೇವೆಗಳು',
+  'Subject': 'ವಿಷಯ',
+  'Short summary': 'ಸಂಕ್ಷಿಪ್ತ ಸಾರಾಂಶ',
+  'Add a short subject (4+ characters)':
+      'ಕನಿಷ್ಠ 4 ಅಕ್ಷರಗಳ ಸಂಕ್ಷಿಪ್ತ ವಿಷಯವನ್ನು ನಮೂದಿಸಿ',
+  'Message': 'ಸಂದೇಶ',
+  'Describe what you need': 'ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ವಿವರಿಸಿ',
+  'Describe the issue (10+ characters)':
+      'ಸಮಸ್ಯೆಯನ್ನು ವಿವರಿಸಿ (ಕನಿಷ್ಠ 10 ಅಕ್ಷರಗಳು)',
+  'Send Request': 'ವಿನಂತಿ ಕಳುಹಿಸಿ',
+  'Request sent.': 'ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ.',
+  'Request {ticket} sent. The office will contact you.':
+      'ವಿನಂತಿ {ticket} ಕಳುಹಿಸಲಾಗಿದೆ. ಕಚೇರಿಯವರು ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.',
+  'Your request goes to the Mahasabha office with your name and mobile number.':
+      'ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಮಹಾಸಭೆಯ ಕಚೇರಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
   'Terms & Conditions': 'ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು',
   'Privacy Policy': 'ಗೌಪ್ಯತಾ ನೀತಿ',
+  'This document has not been published yet.':
+      'ಈ ದಾಖಲೆಯನ್ನು ಇನ್ನೂ ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ.',
   'Sign Out': 'ಲಾಗ್‌ಔಟ್',
   'Cancel': 'ರದ್ದುಮಾಡಿ',
   'Save': 'ಉಳಿಸಿ',
@@ -129,6 +183,7 @@ const Map<String, String> _kn = <String, String>{
   'Gender': 'ಲಿಂಗ',
   'Date of Birth': 'ಜನ್ಮ ದಿನಾಂಕ',
   'Mobile Number': 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
+  'Mobile number unavailable': 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಲಭ್ಯವಿಲ್ಲ',
   'Email Address': 'ಇಮೇಲ್ ವಿಳಾಸ',
   'Qualification': 'ಶೈಕ್ಷಣಿಕ ಅರ್ಹತೆ',
   'Job': 'ಉದ್ಯೋಗ',
@@ -170,7 +225,7 @@ const Map<String, String> _kn = <String, String>{
   'My Registrations': 'ನನ್ನ ನೋಂದಣಿಗಳು',
   'Track your applications': 'ನಿಮ್ಮ ಅರ್ಜಿಗಳ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
   'New Registration': 'ಹೊಸ ನೋಂದಣಿ',
-  'Member Registration': 'ಸದಸ್ಯರ ನೋಂದಣಿ',
+  'Person Registration': 'ವ್ಯಕ್ತಿ ನೋಂದಣಿ',
   'Registration': 'ನೋಂದಣಿ',
   'All': 'ಎಲ್ಲಾ',
   'Draft': 'ಕರಡು',
@@ -193,9 +248,9 @@ const Map<String, String> _kn = <String, String>{
   'Present Residence & Family': 'ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳ ಮತ್ತು ಕುಟುಂಬ',
   'This registration is for': 'ಈ ನೋಂದಣಿ ಯಾರಿಗಾಗಿ',
   'Myself': 'ನನಗಾಗಿ',
-  'A family member': 'ಕುಟುಂಬದ ಸದಸ್ಯರಿಗಾಗಿ',
-  'You have already registered yourself. This registration is for a family member.':
-      'ನೀವು ಈಗಾಗಲೇ ನಿಮ್ಮನ್ನು ನೋಂದಾಯಿಸಿದ್ದೀರಿ. ಈ ನೋಂದಣಿಯು ಕುಟುಂಬದ ಸದಸ್ಯರಿಗಾಗಿ.',
+  'A person in my family': 'ನನ್ನ ಕುಟುಂಬದ ವ್ಯಕ್ತಿಗಾಗಿ',
+  'You have already registered yourself. This registration is for another person in your family.':
+      'ನೀವು ಈಗಾಗಲೇ ನಿಮ್ಮನ್ನು ನೋಂದಾಯಿಸಿದ್ದೀರಿ. ಈ ನೋಂದಣಿ ನಿಮ್ಮ ಕುಟುಂಬದ ಮತ್ತೊಬ್ಬ ವ್ಯಕ್ತಿಗಾಗಿ.',
   'Registering': 'ನೋಂದಣಿ ಮಾಡುತ್ತಿರುವವರು',
   'Full name': 'ಪೂರ್ಣ ಹೆಸರು',
   'Enter full name': 'ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ',
@@ -229,7 +284,8 @@ const Map<String, String> _kn = <String, String>{
   'RD No.': 'RD ಸಂಖ್ಯೆ',
   'Enter RD number (caste certificate)': 'RD ಸಂಖ್ಯೆ ನಮೂದಿಸಿ (ಜಾತಿ ಪ್ರಮಾಣ ಪತ್ರ)',
   'Enter the RD number': 'RD ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
-  'Where your family originally comes from.': 'ನಿಮ್ಮ ಕುಟುಂಬ ಮೂಲತಃ ಎಲ್ಲಿಂದ ಬಂದಿದೆ.',
+  'Where your family originally comes from.':
+      'ನಿಮ್ಮ ಕುಟುಂಬ ಮೂಲತಃ ಎಲ್ಲಿಂದ ಬಂದಿದೆ.',
   'Native place': 'ಮೂಲ ಸ್ಥಳ',
   'Native District': 'ಮೂಲ ಜಿಲ್ಲೆ',
   'Native Taluk': 'ಮೂಲ ತಾಲ್ಲೂಕು',
@@ -264,15 +320,16 @@ const Map<String, String> _kn = <String, String>{
       'ಕುಟುಂಬ ಐಡಿಯನ್ನು ಪರಿಶೀಲಿಸಲು "ಕುಟುಂಬ ಹುಡುಕಿ" ಒತ್ತಿ.',
   'Tap "Find family" to check this Family ID':
       'ಈ ಕುಟುಂಬ ಐಡಿಯನ್ನು ಪರಿಶೀಲಿಸಲು "ಕುಟುಂಬ ಹುಡುಕಿ" ಒತ್ತಿ',
-  'Family {code}\n{place}\nHead: {head} · {count} member(s)':
-      'ಕುಟುಂಬ {code}\n{place}\nಮುಖ್ಯಸ್ಥರು: {head} · {count} ಸದಸ್ಯರು',
+  'Family {code}\n{place}\nHead: {head} · People: {count}':
+      'ಕುಟುಂಬ {code}\n{place}\nಮುಖ್ಯಸ್ಥರು: {head} · ವ್ಯಕ್ತಿಗಳು: {count}',
   'The family and present residence of this registration cannot be changed here.':
       'ಈ ನೋಂದಣಿಯ ಕುಟುಂಬ ಮತ್ತು ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳವನ್ನು ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'Family ID {code}. The family and present residence cannot be changed here.':
       'ಕುಟುಂಬ ಐಡಿ {code}. ಕುಟುಂಬ ಮತ್ತು ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳವನ್ನು ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'Relationship to Head of Family': 'ಕುಟುಂಬ ಮುಖ್ಯಸ್ಥರೊಂದಿಗಿನ ಸಂಬಂಧ',
   'Relationship to head': 'ಮುಖ್ಯಸ್ಥರೊಂದಿಗಿನ ಸಂಬಂಧ',
-  'For example: Doctor, Teacher, Engineer': 'ಉದಾಹರಣೆಗೆ: ವೈದ್ಯರು, ಶಿಕ್ಷಕರು, ಎಂಜಿನಿಯರ್',
+  'For example: Doctor, Teacher, Engineer':
+      'ಉದಾಹರಣೆಗೆ: ವೈದ್ಯರು, ಶಿಕ್ಷಕರು, ಎಂಜಿನಿಯರ್',
   'Future aspiration': 'ಭವಿಷ್ಯದ ಗುರಿ',
   'Marital Status': 'ವೈವಾಹಿಕ ಸ್ಥಿತಿ',
   'Marital status': 'ವೈವಾಹಿಕ ಸ್ಥಿತಿ',
@@ -313,6 +370,23 @@ const Map<String, String> _kn = <String, String>{
   'Other': 'ಇತರೆ',
   'Sl No.': 'ಕ್ರ.ಸಂ.',
   'Name': 'ಹೆಸರು',
+  'Your name': 'ನಿಮ್ಮ ಹೆಸರು',
+  'Email (optional)': 'ಇಮೇಲ್ (ಐಚ್ಛಿಕ)',
+  'Enter your name': 'ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
+  'Enter a valid email.': 'ಮಾನ್ಯವಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ.',
+  'An account already exists for this email.':
+      'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕಾಗಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ.',
+  'Your current password is incorrect.': 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
+  'Please correct the highlighted fields.':
+      'ಹೈಲೈಟ್ ಮಾಡಿದ ಕ್ಷೇತ್ರಗಳನ್ನು ದಯವಿಟ್ಟು ಸರಿಪಡಿಸಿ.',
+  'Use at most 500 characters': 'ಗರಿಷ್ಠ 500 ಅಕ್ಷರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
+  'Use at most 500 characters.': 'ಗರಿಷ್ಠ 500 ಅಕ್ಷರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
+  'Use at most 120 characters.': 'ಗರಿಷ್ಠ 120 ಅಕ್ಷರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
+  'Minimum {count} characters': 'ಕನಿಷ್ಠ {count} ಅಕ್ಷರಗಳು',
+  'At least one number': 'ಕನಿಷ್ಠ ಒಂದು ಸಂಖ್ಯೆ',
+  'At least one uppercase letter': 'ಕನಿಷ್ಠ ಒಂದು ದೊಡ್ಡಕ್ಷರ',
+  'met': 'ಪೂರ್ಣಗೊಂಡಿದೆ',
+  'not met': 'ಪೂರ್ಣಗೊಂಡಿಲ್ಲ',
   'Something went wrong. Please try again.':
       'ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'Show password': 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ',
@@ -326,6 +400,7 @@ const Map<String, String> _kn = <String, String>{
 
   // Validation messages
   'Enter the name': 'ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
+  'Enter your name.': 'ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
   'Enter at least 2 characters': 'ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳನ್ನು ನಮೂದಿಸಿ',
   'Use at most 120 characters': 'ಗರಿಷ್ಠ 120 ಅಕ್ಷರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
   'Use letters, spaces, dots and hyphens only':
@@ -334,7 +409,8 @@ const Map<String, String> _kn = <String, String>{
   'This is not a valid Aadhaar number': 'ಇದು ಮಾನ್ಯವಾದ ಆಧಾರ್ ಸಂಖ್ಯೆ ಅಲ್ಲ',
   'Enter a valid 6-digit PIN code': 'ಮಾನ್ಯವಾದ 6 ಅಂಕಿಯ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ',
   'Enter your mobile number': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
-  'Enter a valid 10-digit mobile number': 'ಮಾನ್ಯವಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Enter a valid 10-digit mobile number':
+      'ಮಾನ್ಯವಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
   'Enter your email address': 'ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ',
   'Enter a valid email address': 'ಮಾನ್ಯವಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ',
 
@@ -370,10 +446,10 @@ const Map<String, String> _kn = <String, String>{
   'Agriculturist': 'ಕೃಷಿಕ',
   'Retired': 'ನಿವೃತ್ತ',
   'Others': 'ಇತರರು',
-  'Channa Dasar': 'ಚನ್ನ ದಾಸರ್',
+  'Channa Dasar': 'ಚೆನ್ನದಾಸರ್',
   'Boleya Dasar': 'ಬೋಳೆಯ ದಾಸರ್',
-  'Mala Dasari': 'ಮಾಲ ದಾಸರಿ',
-  'Holeya Dasari': 'ಹೊಲೆಯ ದಾಸರಿ',
+  'Mala Dasari': 'ಮಾಲಾದಾಸರಿ',
+  'Holeya Dasari': 'ಹೊಲೆಯದಾಸರಿ',
 
   // Home refinements
   'Announcements': 'ಪ್ರಕಟಣೆಗಳು',

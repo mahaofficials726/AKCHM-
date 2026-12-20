@@ -7,17 +7,35 @@ import '../auth/auth_repository.dart';
 /// What `/me` says about the signed-in member.
 class Profile {
   /// Creates a profile.
-  const Profile({required this.account, this.memberCode, this.memberName, this.avatarUrl, this.familyCodes = const <String>[]});
+  const Profile({
+    required this.account,
+    this.memberCode,
+    this.memberName,
+    this.memberAddress,
+    this.avatarUrl,
+    this.registrationStatus = 'NOT_REGISTERED',
+    this.familyCodes = const <String>[],
+  });
 
   /// Parses `/me`.
   factory Profile.fromJson(Map<String, dynamic> j) {
     final Map<String, dynamic>? self = Json.map(j, 'self');
     return Profile(
-      account: Account.fromJson(Json.map(j, 'account') ?? <String, dynamic>{}),
+      account: Account.fromJson(Json.map(j, 'account') ?? j),
       memberCode: self == null ? null : Json.stringOrNull(self, 'memberCode'),
       memberName: self == null ? null : Json.stringOrNull(self, 'fullName'),
+      memberAddress: self == null
+          ? null
+          : Json.stringOrNull(self, 'postalAddress'),
       avatarUrl: reachableFileUrl(Json.stringOrNull(j, 'profileImageUrl')),
-      familyCodes: Json.list(j, 'families', (Map<String, dynamic> f) => Json.string(f, 'familyCode')),
+      registrationStatus:
+          Json.stringOrNull(j, 'registrationStatus') ??
+          (self == null ? 'NOT_REGISTERED' : 'REGISTERED'),
+      familyCodes: Json.list(
+        j,
+        'families',
+        (Map<String, dynamic> f) => Json.string(f, 'familyCode'),
+      ),
     );
   }
 
@@ -30,6 +48,12 @@ class Profile {
   /// The member's own registered name.
   final String? memberName;
 
+  /// Address from the member registration, when no profile address is set.
+  final String? memberAddress;
+
+  /// Registration state derived from the member's existing registration flow.
+  final String registrationStatus;
+
   /// Profile photo URL, if the member has uploaded one.
   final String? avatarUrl;
 
@@ -40,7 +64,14 @@ class Profile {
   bool get hasSelfMember => memberCode != null;
 
   /// Name to greet the member with.
-  String get name => memberName ?? account.displayName;
+  String get name =>
+      account.displayName.isNotEmpty ? account.displayName : memberName ?? '';
+
+  /// Address shown during profile completion.
+  String? get address => account.profileAddress ?? memberAddress;
+
+  /// Whether profile editing is shown as profile completion.
+  bool get registrationIncomplete => registrationStatus != 'REGISTERED';
 }
 
 /// A published policy (terms, privacy, ...).
@@ -65,34 +96,72 @@ class ProfileRepository {
   /// The signed-in member.
   Future<Profile> me() async => Profile.fromJson(await _api.getMap('/me'));
 
-  /// Updates name and email.
-  Future<void> update({required String displayName, required String email}) async {
-    await _api.patch('/me', body: <String, dynamic>{'displayName': displayName.trim(), 'email': email.trim()});
+  /// Updates the account's display name, address and email without changing mobile.
+  Future<Profile> update({
+    required String displayName,
+    required String address,
+    required String email,
+  }) async {
+    return Profile.fromJson(
+      await _api.patch(
+        '/me',
+        body: <String, dynamic>{
+          'displayName': displayName.trim(),
+          'address': address.trim(),
+          'email': email.trim(),
+        },
+      ),
+    );
   }
 
   /// Uploads a profile photo selected from the gallery or camera.
-  Future<void> uploadAvatar({required List<int> bytes, required String filename, String? mimeType}) async {
-    await _api.upload('/me/avatar', bytes: bytes, filename: filename, mimeType: mimeType);
+  Future<void> uploadAvatar({
+    required List<int> bytes,
+    required String filename,
+    String? mimeType,
+  }) async {
+    await _api.upload(
+      '/me/avatar',
+      bytes: bytes,
+      filename: filename,
+      mimeType: mimeType,
+    );
   }
 
   /// Notification switches.
   Future<Map<String, bool>> notificationPreferences() async {
-    final Map<String, dynamic> j = await _api.getMap('/me/notification-preferences');
+    final Map<String, dynamic> j = await _api.getMap(
+      '/me/notification-preferences',
+    );
     return <String, bool>{
-      for (final String k in const <String>['push', 'email', 'sms', 'announcements']) k: Json.boolean(j, k, true),
+      for (final String k in const <String>[
+        'push',
+        'email',
+        'sms',
+        'announcements',
+      ])
+        k: Json.boolean(j, k, true),
     };
   }
 
   /// Saves notification switches.
   Future<void> saveNotificationPreferences(Map<String, bool> prefs) async {
-    await _api.put('/me/notification-preferences', body: prefs);
+    await _api.patch('/me/notification-preferences', body: prefs);
   }
 
   /// Raises a support request.
-  Future<String> raiseSupport({required String category, required String subject, required String message}) async {
+  Future<String> raiseSupport({
+    required String category,
+    required String subject,
+    required String message,
+  }) async {
     final dynamic r = await _api.post(
       '/me/support',
-      body: <String, dynamic>{'category': category, 'subject': subject.trim(), 'message': message.trim()},
+      body: <String, dynamic>{
+        'category': category,
+        'subject': subject.trim(),
+        'message': message.trim(),
+      },
     );
     return '${(r as Map)['ticketNo'] ?? ''}';
   }
@@ -104,23 +173,42 @@ class ProfileRepository {
       fromJson: (Map<String, dynamic> j) => j,
     );
     final String k = keyword.toLowerCase();
-    final Map<String, dynamic>? match = all.cast<Map<String, dynamic>?>().firstWhere(
-      (Map<String, dynamic>? p) =>
-          '${p!['slug']} ${p['title']}'.toLowerCase().contains(k),
-      orElse: () => null,
-    );
+    final Map<String, dynamic>? match = all
+        .cast<Map<String, dynamic>?>()
+        .firstWhere(
+          (Map<String, dynamic>? p) =>
+              '${p!['slug']} ${p['title']}'.toLowerCase().contains(k),
+          orElse: () => null,
+        );
     if (match == null) return null;
-    final Map<String, dynamic> doc = await _api.getMap('/public/policies/${match['slug']}', auth: false);
-    return PolicyDoc(title: Json.string(doc, 'title'), content: Json.string(doc, 'content'));
+    final Map<String, dynamic> doc = await _api.getMap(
+      '/public/policies/${match['slug']}',
+      auth: false,
+    );
+    return PolicyDoc(
+      title: Json.string(doc, 'title'),
+      content: Json.string(doc, 'content'),
+    );
   }
 }
 
 /// The profile repository.
-final Provider<ProfileRepository> profileRepositoryProvider = Provider<ProfileRepository>(
-  (Ref ref) => ProfileRepository(ref.watch(apiClientProvider)),
-);
+final Provider<ProfileRepository> profileRepositoryProvider =
+    Provider<ProfileRepository>(
+      (Ref ref) => ProfileRepository(ref.watch(apiClientProvider)),
+    );
 
 /// The signed-in member; refresh with `ref.invalidate`.
-final FutureProvider<Profile> profileProvider = FutureProvider<Profile>(
-  (Ref ref) => ref.watch(profileRepositoryProvider).me(),
-);
+final AsyncNotifierProvider<ProfileController, Profile> profileProvider =
+    AsyncNotifierProvider<ProfileController, Profile>(ProfileController.new);
+
+/// Loads the profile and accepts the API's saved profile after an edit.
+class ProfileController extends AsyncNotifier<Profile> {
+  @override
+  Future<Profile> build() => ref.watch(profileRepositoryProvider).me();
+
+  /// Publishes an updated profile without an extra request.
+  void setProfile(Profile profile) {
+    state = AsyncData<Profile>(profile);
+  }
+}

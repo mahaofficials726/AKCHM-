@@ -76,7 +76,12 @@ class ProfileTab extends ConsumerWidget {
                 children: <Widget>[
                   _Item(
                     icon: Icons.edit_outlined,
-                    label: t(context, 'Edit Profile'),
+                    label: t(
+                      context,
+                      profile.valueOrNull?.registrationIncomplete == true
+                          ? 'Complete Profile'
+                          : 'Edit Profile',
+                    ),
                     onTap: profile.valueOrNull == null
                         ? null
                         : () => open(EditProfilePage(profile: profile.value!)),
@@ -95,8 +100,8 @@ class ProfileTab extends ConsumerWidget {
                     icon: Icons.translate_rounded,
                     label: t(context, 'Language'),
                     value: ref.watch(languageProvider) == AppLanguage.english
-                        ? 'English'
-                        : 'ಕನ್ನಡ',
+                        ? t(context, 'English')
+                        : t(context, 'Kannada'),
                     onTap: () => _chooseLanguage(context, ref),
                   ),
                   _Item(
@@ -173,7 +178,7 @@ class ProfileTab extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text(
-                t(sheet, 'Select Language / ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ'),
+                t(sheet, 'Select Language'),
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -194,7 +199,7 @@ class ProfileTab extends ConsumerWidget {
                   color: Brand.maroon,
                 ),
                 title: Text(
-                  native,
+                  t(sheet, native),
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -202,7 +207,7 @@ class ProfileTab extends ConsumerWidget {
                   ),
                 ),
                 subtitle: Text(
-                  english,
+                  t(sheet, english),
                   style: const TextStyle(color: Brand.inkMuted),
                 ),
                 onTap: () => Navigator.pop(sheet, lang),
@@ -366,7 +371,7 @@ class _Header extends StatelessWidget {
                 bottom: -2,
                 child: IconButton(
                   onPressed: onPhotoChanged,
-                  tooltip: 'Change profile photo',
+                  tooltip: t(context, 'Change profile photo'),
                   style: IconButton.styleFrom(
                     backgroundColor: Brand.gold,
                     foregroundColor: Brand.maroonDeep,
@@ -381,7 +386,7 @@ class _Header extends StatelessWidget {
             const CircularProgressIndicator(color: Colors.white)
           else if (profile.hasError && p == null)
             Text(
-              errorText(profile.error!),
+              t(context, errorText(profile.error!)),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white),
             )
@@ -396,20 +401,48 @@ class _Header extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              p?.memberCode == null
-                  ? t(context, 'Not registered yet')
-                  : '${t(context, 'Personal ID:')} ${p!.memberCode}',
+              tf(context, 'Registration Status: {status}', <String, Object?>{
+                'status': t(context, switch (p?.registrationStatus) {
+                  'REGISTERED' => 'Registered',
+                  'REGISTRATION_INCOMPLETE' => 'Registration Incomplete',
+                  _ => 'Not Registered',
+                }),
+              }),
               style: const TextStyle(
                 fontSize: 15,
                 color: Color(0xFFFFE3A6),
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (p?.memberCode != null)
+              Text(
+                '${t(context, 'Personal ID:')} ${p!.memberCode}',
+                style: const TextStyle(fontSize: 14, color: Color(0xFFFFE3A6)),
+              ),
             if (p != null)
               Text(
-                '+91 ${p.account.mobile}',
+                p.account.formattedMobile.isEmpty
+                    ? t(context, 'Mobile number unavailable')
+                    : p.account.formattedMobile,
                 style: const TextStyle(fontSize: 14, color: Colors.white),
               ),
+            if (p?.registrationIncomplete == true) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                tf(context, 'Display Name: {name}', <String, Object?>{
+                  'name': p!.account.displayName,
+                }),
+                style: const TextStyle(fontSize: 14, color: Colors.white),
+              ),
+              Text(
+                tf(context, 'Address: {address}', <String, Object?>{
+                  'address': p.address?.isNotEmpty == true
+                      ? p.address!
+                      : t(context, 'Not provided'),
+                }),
+                style: const TextStyle(fontSize: 14, color: Colors.white),
+              ),
+            ],
           ],
         ],
       ),
@@ -467,7 +500,7 @@ class _Item extends StatelessWidget {
         children: <Widget>[
           if (value != null)
             Text(
-              value!,
+              t(context, value!),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

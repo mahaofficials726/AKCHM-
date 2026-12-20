@@ -261,7 +261,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               value: f.isSelf,
               choices: const <bool, String>{
                 true: 'Myself',
-                false: 'A family member',
+                false: 'A person in my family',
               },
               onChanged: (bool v) => c.update(() {
                 f.isSelf = v;
@@ -273,7 +273,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             )
           else
             const _Note(
-              'You have already registered yourself. This registration is for a family member.',
+              'You have already registered yourself. This registration is for another person in your family.',
             ),
           fieldGap,
         ],
@@ -540,7 +540,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
         _optionPicker(
           c,
           key: 'casteCategoryId',
-          category: 'CASTE_CATEGORY',
+          category: 'CASTE',
           label: 'Caste',
           icon: Icons.diversity_3_outlined,
           value: f.casteCategoryId,
@@ -859,10 +859,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             maxLines: 3,
             maxLength: 1000,
             validator: c.needs('remarks')
-                ? tValidator(
-                    c.context,
-                    Validators.required('Enter remarks'),
-                  )
+                ? tValidator(c.context, Validators.required('Enter remarks'))
                 : null,
             serverError: c.errors['remarks'],
             onChanged: (String v) =>
@@ -1007,7 +1004,7 @@ class _FamilyLookupState extends State<_FamilyLookup> {
             child: Text(
               tf(
                 context,
-                'Family {code}\n{place}\nHead: {head} · {count} member(s)',
+                'Family {code}\n{place}\nHead: {head} · People: {count}',
                 <String, Object?>{
                   'code': f.family!.familyCode,
                   'place': f.family!.place,

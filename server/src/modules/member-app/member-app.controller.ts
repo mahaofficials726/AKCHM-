@@ -6,7 +6,7 @@ import { randomInt } from 'node:crypto';
 import { Public } from '../../common/auth';
 import { config } from '../../common/config';
 import { hashPassword, hmac, randomToken, sha256, verifyPassword } from '../../common/crypto';
-import { ApiError, notFound, unauthorized } from '../../common/errors';
+import { ApiError, invalid, notFound, unauthorized } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { PasswordRule } from '../auth/auth.controller';
 
@@ -30,6 +30,15 @@ const password = (v: unknown) => {
   const p = typeof v === 'string' ? v : '';
   if (!PasswordRule.re.test(p)) throw new ApiError(422, 'VALIDATION_FAILED', PasswordRule.msg, { fields: { password: PasswordRule.msg } });
   return p;
+};
+type MemberAccountData = {
+  id: string;
+  displayName: string;
+  profileAddress: string | null;
+  mobile: string;
+  email: string | null;
+  mobileVerifiedAt: Date | null;
+  createdAt: Date;
 };
 
 /**
@@ -67,8 +76,72 @@ export class MemberAppController {
     return this.tokens(accountId, s.id, refresh);
   }
 
-  private accountDto(a: { id: string; displayName: string; mobile: string; email: string | null; mobileVerifiedAt: Date | null; createdAt: Date }) {
-    return { id: a.id, displayName: a.displayName, mobile: a.mobile, email: a.email, mobileVerified: !!a.mobileVerifiedAt, createdAt: a.createdAt };
+  private accountDto(a: MemberAccountData) {
+    return { id: a.id, displayName: a.displayName, profileAddress: a.profileAddress, mobile: a.mobile, mobileDisplay: `+91 ${a.mobile}`, email: a.email, mobileVerified: !!a.mobileVerifiedAt, createdAt: a.createdAt };
+  }
+
+  private async profileDto(a: MemberAccountData) {
+    const [registrations, drafts, approvedMember, existingMember] = await Promise.all([
+      this.prisma.appRegistration.findMany({
+        where: { accountId: a.id },
+        include: {
+          member: {
+            select: {
+              fullName: true,
+              memberCode: true,
+              mobile: true,
+              postalAddress: true,
+              status: true,
+            },
+          },
+        },
+        orderBy: { submittedAt: 'desc' },
+      }),
+      this.prisma.appDraft.count({ where: { accountId: a.id } }),
+      this.prisma.member.findFirst({
+        where: { mobile: a.mobile, status: 'APPROVED' },
+        orderBy: { approvedAt: 'desc' },
+        select: {
+          fullName: true,
+          memberCode: true,
+          mobile: true,
+          postalAddress: true,
+          status: true,
+        },
+      }),
+      this.prisma.member.findFirst({
+        where: { mobile: a.mobile, archivedAt: null },
+        orderBy: { updatedAt: 'desc' },
+        select: {
+          fullName: true,
+          memberCode: true,
+          mobile: true,
+          postalAddress: true,
+          status: true,
+        },
+      }),
+    ]);
+    const selfRegistration = registrations.find((registration) => registration.member.mobile === a.mobile);
+    const appRegistrationApproved = selfRegistration != null &&
+      appStatus(selfRegistration.member.status, selfRegistration.status) === 'APPROVED';
+    const isRegistered = appRegistrationApproved || approvedMember != null;
+    const selfMember = approvedMember ?? selfRegistration?.member ?? existingMember;
+    const registrationStatus = isRegistered
+      ? 'REGISTERED'
+      : registrations.length > 0 || drafts > 0 || existingMember != null
+      ? 'REGISTRATION_INCOMPLETE'
+      : 'NOT_REGISTERED';
+    return {
+      account: this.accountDto(a),
+      self: selfMember ? {
+        fullName: selfMember.fullName,
+        memberCode: isRegistered ? selfMember.memberCode : null,
+        postalAddress: selfMember.postalAddress,
+      } : null,
+      registrationStatus,
+      families: [],
+      registrations: { total: registrations.length },
+    };
   }
 
   private async otp(purpose: 'ACCOUNT_VERIFY' | 'PASSWORD_RESET', target: string, accountId?: string) {
@@ -171,7 +244,27 @@ export class MemberAppController {
     return { ok: true };
   }
 
-  @Get('me') async me(@Headers() h: ReqHeaders) { return this.accountDto(await this.account(h)); }
+  @Get('me') async me(@Headers() h: ReqHeaders) { return this.profileDto(await this.account(h)); }
+  @Patch('me') async updateProfile(@Headers() h: ReqHeaders, @Body() b: Record<string, unknown>) {
+    const a = await this.account(h);
+    const displayName = typeof b.displayName === 'string' ? b.displayName.trim() : a.displayName;
+    const profileAddress = typeof b.address === 'string' ? b.address.trim() : a.profileAddress ?? '';
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : a.email ?? '';
+    const fields: Record<string, string> = {};
+    if (!displayName) fields.displayName = 'Enter your name.';
+    else if (displayName.length > 120) fields.displayName = 'Use at most 120 characters.';
+    if (profileAddress.length > 500) fields.address = 'Use at most 500 characters.';
+    if (email && !EMAIL_RE.test(email)) fields.email = 'Enter a valid email.';
+    if (email && email !== a.email && await this.prisma.memberAccount.findUnique({ where: { email } })) {
+      fields.email = 'An account already exists for this email.';
+    }
+    if (Object.keys(fields).length) throw invalid(fields);
+    await this.prisma.memberAccount.update({
+      where: { id: a.id },
+      data: { displayName, profileAddress, email: email || null },
+    });
+    return this.profileDto(await this.prisma.memberAccount.findUniqueOrThrow({ where: { id: a.id } }));
+  }
   @Get('me/notification-preferences') async prefs(@Headers() h: ReqHeaders) { await this.account(h); return { push: true, email: true, sms: true, announcements: true }; }
   @Patch('me/notification-preferences') async setPrefs(@Headers() h: ReqHeaders) { await this.account(h); return { push: true, email: true, sms: true, announcements: true }; }
   @Post('me/change-password') @HttpCode(200) async changePassword(@Headers() h: ReqHeaders, @Body() b: Record<string, unknown>) { const a = await this.account(h); if (!(await verifyPassword(typeof b.currentPassword === 'string' ? b.currentPassword : '', a.passwordHash))) throw new ApiError(400, 'INVALID_PASSWORD', 'Your current password is incorrect.'); await this.prisma.memberAccount.update({ where: { id: a.id }, data: { passwordHash: await hashPassword(password(b.newPassword)) } }); return { ok: true }; }

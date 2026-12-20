@@ -174,6 +174,16 @@ class BrandBanner extends ConsumerWidget {
               // background logo, outline, or seam remains.
               final double maskWidth = box.maxWidth * (99 / 460);
               final double maskHeight = box.maxHeight * (122 / 132);
+              Widget fittedLine(String text, TextStyle style) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: style,
+                ),
+              );
               return Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
@@ -181,7 +191,8 @@ class BrandBanner extends ConsumerWidget {
                     image: Brand.banner,
                     fit: BoxFit.cover,
                     filterQuality: FilterQuality.high,
-                    semanticLabel: 'Akhila Karnataka Chennadasara Mahasabha',
+                    semanticLabel:
+                        'ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ (ಪ್ರ.ಜಾ.) ಮಹಾಸಭಾ (ರಿ.) ರಾಜ್ಯ ಘಟಕ ಬೆಂಗಳೂರು',
                   ),
                   Positioned(
                     left: 0,
@@ -213,9 +224,73 @@ class BrandBanner extends ConsumerWidget {
                         gradient: LinearGradient(
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
+                          colors: <Color>[Color(0xFF82010A), Color(0x0082010A)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: box.maxWidth * 0.205,
+                    top: 0,
+                    width: box.maxWidth * 0.595,
+                    height: box.maxHeight,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                           colors: <Color>[
-                            Color(0xFF82010A),
-                            Color(0x0082010A),
+                            Color(0xFF8C020E),
+                            Color(0xFF84010B),
+                            Color(0xFF7C0007),
+                          ],
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 3,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            fittedLine(
+                              'ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ',
+                              TextStyle(
+                                color: Brand.gold,
+                                fontWeight: FontWeight.w900,
+                                height: 1.08,
+                                fontSize: box.maxWidth * 0.032,
+                              ),
+                            ),
+                            fittedLine(
+                              '(ಪ್ರ.ಜಾ.) ಮಹಾಸಭಾ (ರಿ.) ರಾಜ್ಯ ಘಟಕ ಬೆಂಗಳೂರು',
+                              TextStyle(
+                                color: Brand.gold,
+                                fontWeight: FontWeight.w900,
+                                height: 1.08,
+                                fontSize: box.maxWidth * 0.032,
+                              ),
+                            ),
+                            SizedBox(height: box.maxHeight * 0.025),
+                            fittedLine(
+                              '(ಚೆನ್ನದಾಸರ್, ಹೊಲೆಯದಾಸರ್, ಮಾಲಾದಾಸರಿ,',
+                              TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                height: 1.08,
+                                fontSize: box.maxWidth * 0.025,
+                              ),
+                            ),
+                            fittedLine(
+                              'ಹೊಲೆಯದಾಸರಿ ಸಮುದಾಯಗಳ ಸಂಘಟನೆ)',
+                              TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                height: 1.08,
+                                fontSize: box.maxWidth * 0.025,
+                              ),
+                            ),
                           ],
                         ),
                       ),

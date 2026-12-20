@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
+import '../i18n.dart';
 
 /// Maroon title band at the top of a tab, under the status bar.
 class TabHeader extends StatelessWidget {
@@ -34,22 +35,25 @@ class TabHeader extends StatelessWidget {
         children: <Widget>[
           ?leading,
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamilyFallback: Brand.serifFallback,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    t(context, title),
+                    style: const TextStyle(
+                      fontFamilyFallback: Brand.serifFallback,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-                if (subtitle != null)
-                  Text(subtitle!, style: const TextStyle(fontSize: 14.5, color: Color(0xFFFFE3A6))),
-              ],
-            ),
+                  if (subtitle != null)
+                    Text(
+                      t(context, subtitle!),
+                      style: const TextStyle(fontSize: 14.5, color: Color(0xFFFFE3A6)),
+                    ),
+                ],
+              ),
           ),
         ],
       ),
@@ -81,7 +85,7 @@ class SubPage extends StatelessWidget {
             title: title,
             subtitle: subtitle,
             leading: IconButton(
-              tooltip: 'Back',
+              tooltip: t(context, 'Back'),
               onPressed: () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
             ),

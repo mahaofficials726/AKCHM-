@@ -1,11 +1,34 @@
+import 'package:dmst_core/dmst_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../profile/profile_tab.dart';
 import '../registration/my_registrations_tab.dart';
 import '../services/services_tab.dart';
 import 'home_tab.dart';
+
+/// Admin-uploaded header logo URL from `/public/bootstrap` (`bannerLogoUrl`,
+/// falling back to `logoUrl`), or null when none is uploaded or offline.
+final FutureProvider<String?> brandLogoUrlProvider = FutureProvider<String?>((
+  Ref ref,
+) async {
+  try {
+    final Map<String, dynamic> data = await ref
+        .read(apiClientProvider)
+        .getMap('/public/bootstrap', auth: false);
+    final Map<String, dynamic>? branding = Json.map(data, 'branding');
+    if (branding == null) return null;
+    final String? raw =
+        Json.stringOrNull(branding, 'bannerLogoUrl') ??
+        Json.stringOrNull(branding, 'logoUrl');
+    return reachableFileUrl(raw);
+  } on Object {
+    return null;
+  }
+});
 
 /// The signed-in area: four tabs with a maroon bottom bar.
 class HomeShell extends StatefulWidget {
@@ -112,43 +135,113 @@ class HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The header banner: organisation name and portrait from the artwork,
-/// with the left emblem replaced by the fixed AKCHM logo.
-class BrandBanner extends StatelessWidget {
+/// The header banner: preserves the exact Kannada organisation name, subtitle,
+/// maroon/gold artwork, and Dr. B. R. Ambedkar portrait, while cleanly masking
+/// the old baked-in left emblem and rendering the admin-uploaded logo.
+class BrandBanner extends ConsumerWidget {
   /// Creates the banner.
   const BrandBanner({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: AspectRatio(
-        aspectRatio: Brand.bannerAspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            const Image(
-              image: Brand.banner,
-              fit: BoxFit.cover,
-              semanticLabel: 'Akhila Karnataka Chennadasara Mahasabha',
-            ),
-            // Use only the fixed AKCHM logo in the top corner.
-            Align(
-              alignment: const Alignment(-0.90, 0),
-              child: FractionallySizedBox(
-                widthFactor: 0.20,
-                heightFactor: 0.78,
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Brand.bannerTop,
-                    borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String? logoUrl = ref.watch(brandLogoUrlProvider).valueOrNull;
+    const Widget fallbackLogo = Image(
+      image: Brand.logo,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+    );
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x2E4C0301),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: AspectRatio(
+          aspectRatio: Brand.bannerAspectRatio,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints box) {
+              // Exact pixel bounds on the 460×132 banner artwork:
+              // - old emblem + gold outline ends at x = 89 (0.1935) and y = 113 (0.856)
+              // - Kannada text begins at x = 101 (0.2196)
+              // Mask x = 0..97, y = 0..121 with a feathered right edge so zero
+              // background logo, outline, or seam remains.
+              final double maskWidth = box.maxWidth * (99 / 460);
+              final double maskHeight = box.maxHeight * (122 / 132);
+              return Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  const Image(
+                    image: Brand.banner,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                    semanticLabel: 'Akhila Karnataka Chennadasara Mahasabha',
                   ),
-                  child: const Image(image: Brand.logo, fit: BoxFit.contain),
-                ),
-              ),
-            ),
-          ],
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: maskWidth,
+                    height: maskHeight,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Color(0xFF8C020E),
+                            Color(0xFF84010B),
+                            Color(0xFF7C0007),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Subtle vertical feather at the right edge of the mask.
+                  Positioned(
+                    left: maskWidth - (box.maxWidth * 0.012),
+                    top: 0,
+                    width: box.maxWidth * 0.018,
+                    height: maskHeight,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: <Color>[
+                            Color(0xFF82010A),
+                            Color(0x0082010A),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Clean admin-uploaded logo (no border box, no cropping).
+                  Positioned(
+                    left: box.maxWidth * 0.022,
+                    top: box.maxHeight * 0.08,
+                    width: box.maxWidth * 0.172,
+                    height: box.maxHeight * 0.80,
+                    child: Center(
+                      child: logoUrl == null
+                          ? fallbackLogo
+                          : Image.network(
+                              logoUrl,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (_, _, _) => fallbackLogo,
+                            ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

@@ -65,10 +65,10 @@ class RegistrationSuccessPage extends StatelessWidget {
                     color: Brand.success,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Registration Submitted',
+                  Text(
+                    t(context, 'Registration Submitted'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamilyFallback: Brand.serifFallback,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -77,8 +77,11 @@ class RegistrationSuccessPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Thank you. The registration of $name has been sent to the office for review. '
-                    'You can follow its status under Registrations.',
+                    tf(
+                      context,
+                      'Thank you. The registration of {name} has been sent to the office for review. You can follow its status under Registrations.',
+                      <String, Object?>{'name': name},
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 15,

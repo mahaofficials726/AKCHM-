@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../brand.dart';
+import '../i18n.dart';
 
 /// Text input in the brand style: white, rounded, thin maroon border.
 class BrandTextField extends StatefulWidget {
@@ -154,7 +155,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
       cursorColor: Brand.maroon,
       style: const TextStyle(fontSize: 16, color: Brand.ink),
       decoration: InputDecoration(
-        hintText: widget.hint,
+        hintText: t(context, widget.hint),
         hintStyle: const TextStyle(fontSize: 16, color: Brand.inkMuted),
         errorStyle: const TextStyle(fontSize: 13, color: Brand.error),
         errorMaxLines: 2,
@@ -174,7 +175,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
         suffixIcon: widget.suffixIcon ?? (widget.password
             ? IconButton(
                 onPressed: () => setState(() => _hidden = !_hidden),
-                tooltip: _hidden ? 'Show password' : 'Hide password',
+                tooltip: t(context, _hidden ? 'Show password' : 'Hide password'),
                 icon: Icon(
                   _hidden
                       ? Icons.visibility_outlined
@@ -215,7 +216,7 @@ class FieldLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
-        text,
+        t(context, text),
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
+import '../i18n.dart';
 
 /// Filled maroon button with a gold edge and a trailing chevron.
 class BrandButton extends StatelessWidget {
@@ -27,11 +28,12 @@ class BrandButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String text = t(context, label);
     const BorderRadius radius = BorderRadius.all(Radius.circular(18));
     return Semantics(
       button: true,
       enabled: !busy,
-      label: busy ? '$label, please wait' : label,
+      label: busy ? tf(context, '{label}, please wait', <String, Object?>{'label': text}) : text,
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -70,7 +72,7 @@ class BrandButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      label,
+                      text,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -124,7 +126,7 @@ class BrandOutlineButton extends StatelessWidget {
           ),
           textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        child: Text(label),
+        child: Text(t(context, label)),
       ),
     );
   }
@@ -155,7 +157,7 @@ class BrandLink extends StatelessWidget {
           decoration: TextDecoration.underline,
         ),
       ),
-      child: Text(label),
+      child: Text(t(context, label)),
     );
   }
 }

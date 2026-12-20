@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'brand.dart';
+import 'i18n.dart';
 
 /// Shows a short message at the bottom of the screen.
 void showMessage(BuildContext context, String message, {bool error = false}) {
@@ -10,7 +11,7 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(t(context, message)),
         backgroundColor: error ? Brand.error : null,
         behavior: SnackBarBehavior.floating,
       ),

@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
+import '../i18n.dart';
 import 'brand_field.dart';
+
+String _selectError(BuildContext context, String label) {
+  final String display = Localizations.localeOf(context).languageCode == 'kn'
+      ? t(context, label)
+      : label.toLowerCase();
+  return tf(context, 'Select {label}', <String, Object?>{'label': display});
+}
 
 OutlineInputBorder _border(Color color, [double width = 1]) =>
     OutlineInputBorder(
@@ -53,7 +61,7 @@ class RequiredLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text.rich(
         TextSpan(
-          text: text,
+          text: t(context, text),
           children: <InlineSpan>[
             if (required)
               const TextSpan(
@@ -135,7 +143,7 @@ class PickerField<T> extends StatelessWidget {
       showDragHandle: true,
       backgroundColor: Brand.cream,
       builder: (_) => _PickerSheet<T>(
-        title: label,
+        title: t(context, label),
         load: load,
         itemLabel: itemLabel,
         selected: value,
@@ -150,6 +158,7 @@ class PickerField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String localizedLabel = t(context, label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -159,15 +168,19 @@ class PickerField<T> extends StatelessWidget {
           key: ValueKey<Object?>(value == null ? null : itemLabel(value as T)),
           initialValue: value,
           validator: (T? v) =>
-              required && v == null ? 'Select ${label.toLowerCase()}' : null,
+              required && v == null ? _selectError(context, label) : null,
           builder: (FormFieldState<T> state) {
             final String? error = serverError ?? state.errorText;
             final String text = value == null
-                ? (enabled ? hint : (disabledHint ?? hint))
+                ? t(context, enabled ? hint : (disabledHint ?? hint))
                 : itemLabel(value as T);
             return Semantics(
               button: true,
-              label: '$label, ${value == null ? 'not selected' : text}',
+              label: value == null
+                  ? tf(context, '{label}, not selected', <String, Object?>{
+                      'label': localizedLabel,
+                    })
+                  : '$localizedLabel, $text',
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: const BorderRadius.all(Radius.circular(10)),
@@ -267,19 +280,22 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  ...header,
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
+                ...header,
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    t(
+                      context,
                       'Could not load the list. Check your connection and try again.',
-                      textAlign: TextAlign.center,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                  TextButton(
-                    onPressed: () => setState(() => _items = widget.load()),
-                    child: const Text('Retry'),
-                  ),
-                  const SizedBox(height: 16),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _items = widget.load()),
+                  child: Text(t(context, 'Retry')),
+                ),
+                const SizedBox(height: 16),
                 ],
               );
             }
@@ -306,15 +322,18 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
                       autofocus: false,
                       onChanged: (String v) => setState(() => _query = v),
                       decoration: brandDecoration(
-                        hint: 'Search',
+                        hint: t(context, 'Search'),
                         icon: Icons.search_rounded,
                       ),
                     ),
                   ),
                 if (all.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('No entries yet.', textAlign: TextAlign.center),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      t(context, 'No entries yet.'),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 Flexible(
                   child: ListView.builder(
@@ -387,7 +406,7 @@ class RadioRow<T> extends StatelessWidget {
       key: ValueKey<Object?>(value),
       initialValue: value,
       validator: (T? v) =>
-          required && v == null ? 'Select ${label.toLowerCase()}' : null,
+          required && v == null ? _selectError(context, label) : null,
       builder: (FormFieldState<T> state) {
         final String? error = serverError ?? state.errorText;
         return Column(
@@ -427,7 +446,7 @@ class RadioRow<T> extends StatelessWidget {
                                   maxWidth: box.maxWidth - 64,
                                 ),
                                 child: Text(
-                                  c.value,
+                                  t(context, c.value),
                                   style: const TextStyle(
                                     fontSize: 16,
                                     color: Brand.ink,
@@ -517,6 +536,7 @@ class DateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String localizedLabel = t(context, label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -525,12 +545,16 @@ class DateField extends StatelessWidget {
           key: ValueKey<Object?>(value),
           initialValue: value,
           validator: (DateTime? v) {
-            if (required && v == null) return 'Select ${label.toLowerCase()}';
+            if (required && v == null) return _selectError(context, label);
             return validator?.call(v);
           },
           builder: (FormFieldState<DateTime> state) => Semantics(
             button: true,
-            label: '$label, ${value == null ? 'not selected' : format(value!)}',
+            label: value == null
+                ? tf(context, '{label}, not selected', <String, Object?>{
+                    'label': localizedLabel,
+                  })
+                : '$localizedLabel, ${format(value!)}',
             excludeSemantics: true,
             child: InkWell(
               borderRadius: const BorderRadius.all(Radius.circular(10)),
@@ -548,7 +572,7 @@ class DateField extends StatelessWidget {
                   firstDate: firstDate,
                   lastDate: lastDate,
                   initialEntryMode: DatePickerEntryMode.calendar,
-                  helpText: label,
+                  helpText: localizedLabel,
                 );
                 if (picked != null) {
                   state.didChange(picked);
@@ -562,7 +586,7 @@ class DateField extends StatelessWidget {
                   error: serverError ?? state.errorText,
                 ),
                 child: Text(
-                  value == null ? 'Select date' : format(value!),
+                  value == null ? t(context, 'Select date') : format(value!),
                   style: TextStyle(
                     fontSize: 16,
                     color: value == null ? Brand.inkMuted : Brand.ink,
@@ -631,7 +655,7 @@ class SectionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    title,
+                    t(context, title),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,

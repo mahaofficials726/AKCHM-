@@ -6,6 +6,33 @@ String t(BuildContext context, String english) {
   return _kn[english] ?? english;
 }
 
+/// Returns a translated template with `{key}` placeholders filled from [args].
+String tf(
+  BuildContext context,
+  String template,
+  Map<String, Object?> args,
+) {
+  String out = t(context, template);
+  for (final MapEntry<String, Object?> entry in args.entries) {
+    out = out.replaceAll('{${entry.key}}', '${entry.value ?? ''}');
+  }
+  return out;
+}
+
+/// Translates a nullable string returned by a validator or helper.
+String? tMaybe(BuildContext context, String? english) {
+  if (english == null) return null;
+  return t(context, english);
+}
+
+/// Wraps a field [validator] so its error message is translated.
+FormFieldValidator<String> tValidator(
+  BuildContext context,
+  FormFieldValidator<String> validator,
+) {
+  return (String? value) => tMaybe(context, validator(value));
+}
+
 const Map<String, String> _kn = <String, String>{
   'Home': 'ಮುಖಪುಟ',
   'Services': 'ಸೇವೆಗಳು',
@@ -138,4 +165,223 @@ const Map<String, String> _kn = <String, String>{
   'Enter email address': 'ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ',
   'Enter password': 'ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'Re-enter password': 'ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತೆ ನಮೂದಿಸಿ',
+
+  // Registration wizard & tabs
+  'My Registrations': 'ನನ್ನ ನೋಂದಣಿಗಳು',
+  'Track your applications': 'ನಿಮ್ಮ ಅರ್ಜಿಗಳ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
+  'New Registration': 'ಹೊಸ ನೋಂದಣಿ',
+  'Member Registration': 'ಸದಸ್ಯರ ನೋಂದಣಿ',
+  'Registration': 'ನೋಂದಣಿ',
+  'All': 'ಎಲ್ಲಾ',
+  'Draft': 'ಕರಡು',
+  'Submitted': 'ಸಲ್ಲಿಸಲಾಗಿದೆ',
+  'Under review': 'ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ',
+  'Correction needed': 'ತಿದ್ದುಪಡಿ ಅಗತ್ಯವಿದೆ',
+  'Approved': 'ಅನುಮೋದಿಸಲಾಗಿದೆ',
+  'Rejected': 'ತಿರಸ್ಕರಿಸಲಾಗಿದೆ',
+  'Unnamed': 'ಹೆಸರು ಇಲ್ಲ',
+  'Last saved on {date}': 'ಕೊನೆಯದಾಗಿ ಉಳಿಸಿದ ದಿನಾಂಕ: {date}',
+  'Submitted on {date}': 'ಸಲ್ಲಿಸಿದ ದಿನಾಂಕ: {date}',
+  'Delete draft?': 'ಕರಡನ್ನು ಅಳಿಸಬೇಕೇ?',
+  'Delete draft': 'ಕರಡು ಅಳಿಸಿ',
+  'Delete': 'ಅಳಿಸಿ',
+  'The draft for {name} will be removed.': '{name} ಅವರ ಕರಡನ್ನು ಅಳಿಸಲಾಗುತ್ತದೆ.',
+  'Back': 'ಹಿಂದೆ',
+  'Go back': 'ಹಿಂದೆ ಹೋಗಿ',
+  'Save draft': 'ಕರಡು ಉಳಿಸಿ',
+  'Community Details': 'ಸಮುದಾಯದ ವಿವರಗಳು',
+  'Present Residence & Family': 'ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳ ಮತ್ತು ಕುಟುಂಬ',
+  'This registration is for': 'ಈ ನೋಂದಣಿ ಯಾರಿಗಾಗಿ',
+  'Myself': 'ನನಗಾಗಿ',
+  'A family member': 'ಕುಟುಂಬದ ಸದಸ್ಯರಿಗಾಗಿ',
+  'You have already registered yourself. This registration is for a family member.':
+      'ನೀವು ಈಗಾಗಲೇ ನಿಮ್ಮನ್ನು ನೋಂದಾಯಿಸಿದ್ದೀರಿ. ಈ ನೋಂದಣಿಯು ಕುಟುಂಬದ ಸದಸ್ಯರಿಗಾಗಿ.',
+  'Registering': 'ನೋಂದಣಿ ಮಾಡುತ್ತಿರುವವರು',
+  'Full name': 'ಪೂರ್ಣ ಹೆಸರು',
+  'Enter full name': 'ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ',
+  "Father's / Husband's name": 'ತಂದೆ / ಗಂಡನ ಹೆಸರು',
+  "Enter father's / husband's name": 'ತಂದೆ / ಗಂಡನ ಹೆಸರು ನಮೂದಿಸಿ',
+  'Date of birth': 'ಜನ್ಮ ದಿನಾಂಕ',
+  'Age (auto)': 'ವಯಸ್ಸು (ಸ್ವಯಂ)',
+  '{age} years': '{age} ವರ್ಷಗಳು',
+  'Must be at least {age} years old': 'ಕನಿಷ್ಠ {age} ವರ್ಷ ವಯಸ್ಸಾಗಿರಬೇಕು',
+  'Mobile': 'ಮೊಬೈಲ್',
+  'Phone': 'ದೂರವಾಣಿ',
+  'Email': 'ಇಮೇಲ್',
+  'Aadhaar': 'ಆಧಾರ್',
+  'Aadhaar Number': 'ಆಧಾರ್ ಸಂಖ್ಯೆ',
+  'Enter 12-digit Aadhaar number': '12 ಅಂಕಿಯ ಆಧಾರ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Enter the Aadhaar number': 'ಆಧಾರ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Used only to prevent duplicate registration. Only the last four digits are kept.':
+      'ನಕಲಿ ನೋಂದಣಿಯನ್ನು ತಡೆಯಲು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ಕೊನೆಯ ನಾಲ್ಕು ಅಂಕಿಗಳನ್ನು ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ.',
+  'Postal Address': 'ಅಂಚೆ ವಿಳಾಸ',
+  'Postal address': 'ಅಂಚೆ ವಿಳಾಸ',
+  'House no., street, area, town': 'ಮನೆ ಸಂಖ್ಯೆ, ಬೀದಿ, ಪ್ರದೇಶ, ಪಟ್ಟಣ',
+  'Enter the postal address': 'ಅಂಚೆ ವಿಳಾಸ ನಮೂದಿಸಿ',
+  'PIN Code': 'ಪಿನ್ ಕೋಡ್',
+  'PIN code': 'ಪಿನ್ ಕೋಡ್',
+  'Enter PIN': 'ಪಿನ್ ನಮೂದಿಸಿ',
+  'Enter the PIN code': 'ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ',
+  'Caste': 'ಜಾತಿ',
+  'Gotra / Bedagu': 'ಗೋತ್ರ / ಬೆಡಗು',
+  'Enter gotra / bedagu': 'ಗೋತ್ರ / ಬೆಡಗು ನಮೂದಿಸಿ',
+  'Enter the gotra / bedagu': 'ಗೋತ್ರ / ಬೆಡಗು ನಮೂದಿಸಿ',
+  'RD No.': 'RD ಸಂಖ್ಯೆ',
+  'Enter RD number (caste certificate)': 'RD ಸಂಖ್ಯೆ ನಮೂದಿಸಿ (ಜಾತಿ ಪ್ರಮಾಣ ಪತ್ರ)',
+  'Enter the RD number': 'RD ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Where your family originally comes from.': 'ನಿಮ್ಮ ಕುಟುಂಬ ಮೂಲತಃ ಎಲ್ಲಿಂದ ಬಂದಿದೆ.',
+  'Native place': 'ಮೂಲ ಸ್ಥಳ',
+  'Native District': 'ಮೂಲ ಜಿಲ್ಲೆ',
+  'Native Taluk': 'ಮೂಲ ತಾಲ್ಲೂಕು',
+  'Native Gram Panchayat': 'ಮೂಲ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ',
+  'Native Village': 'ಮೂಲ ಗ್ರಾಮ',
+  'Present residence': 'ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳ',
+  'Present District': 'ಪ್ರಸ್ತುತ ಜಿಲ್ಲೆ',
+  'Present Taluk': 'ಪ್ರಸ್ತುತ ತಾಲ್ಲೂಕು',
+  'Present Gram Panchayat': 'ಪ್ರಸ್ತುತ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ',
+  'Present Village': 'ಪ್ರಸ್ತುತ ಗ್ರಾಮ',
+  'Select': 'ಆಯ್ಕೆಮಾಡಿ',
+  'Select date': 'ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ',
+  'Select district first': 'ಮೊದಲು ಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+  'Select taluk first': 'ಮೊದಲು ತಾಲ್ಲೂಕನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+  'Select gram panchayat first': 'ಮೊದಲು ಗ್ರಾಮ ಪಂಚಾಯಿತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+  'Select {label}': '{label} ಆಯ್ಕೆಮಾಡಿ',
+  '{label}, not selected': '{label}, ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ',
+  '{label}, please wait': '{label}, ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ',
+  'Search': 'ಹುಡುಕಿ',
+  'No entries yet.': 'ಇನ್ನೂ ಯಾವುದೇ ಮಾಹಿತಿ ಇಲ್ಲ.',
+  'Could not load the list. Check your connection and try again.':
+      'ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'Family': 'ಕುಟುಂಬ',
+  'Start a new family': 'ಹೊಸ ಕುಟುಂಬ ಪ್ರಾರಂಭಿಸಿ',
+  'Join existing Family ID': 'ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಕುಟುಂಬ ಐಡಿಗೆ ಸೇರಿ',
+  'Same as native place': 'ಮೂಲ ಸ್ಥಳದಂತೆಯೇ',
+  'Family ID': 'ಕುಟುಂಬ ಐಡಿ',
+  'e.g. BENG-ANEK-0001': 'ಉದಾ: BENG-ANEK-0001',
+  'Enter the Family ID': 'ಕುಟುಂಬ ಐಡಿ ನಮೂದಿಸಿ',
+  'Find family': 'ಕುಟುಂಬ ಹುಡುಕಿ',
+  'Tap "Find family" to check the Family ID.':
+      'ಕುಟುಂಬ ಐಡಿಯನ್ನು ಪರಿಶೀಲಿಸಲು "ಕುಟುಂಬ ಹುಡುಕಿ" ಒತ್ತಿ.',
+  'Tap "Find family" to check this Family ID':
+      'ಈ ಕುಟುಂಬ ಐಡಿಯನ್ನು ಪರಿಶೀಲಿಸಲು "ಕುಟುಂಬ ಹುಡುಕಿ" ಒತ್ತಿ',
+  'Family {code}\n{place}\nHead: {head} · {count} member(s)':
+      'ಕುಟುಂಬ {code}\n{place}\nಮುಖ್ಯಸ್ಥರು: {head} · {count} ಸದಸ್ಯರು',
+  'The family and present residence of this registration cannot be changed here.':
+      'ಈ ನೋಂದಣಿಯ ಕುಟುಂಬ ಮತ್ತು ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳವನ್ನು ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  'Family ID {code}. The family and present residence cannot be changed here.':
+      'ಕುಟುಂಬ ಐಡಿ {code}. ಕುಟುಂಬ ಮತ್ತು ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳವನ್ನು ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  'Relationship to Head of Family': 'ಕುಟುಂಬ ಮುಖ್ಯಸ್ಥರೊಂದಿಗಿನ ಸಂಬಂಧ',
+  'Relationship to head': 'ಮುಖ್ಯಸ್ಥರೊಂದಿಗಿನ ಸಂಬಂಧ',
+  'For example: Doctor, Teacher, Engineer': 'ಉದಾಹರಣೆಗೆ: ವೈದ್ಯರು, ಶಿಕ್ಷಕರು, ಎಂಜಿನಿಯರ್',
+  'Future aspiration': 'ಭವಿಷ್ಯದ ಗುರಿ',
+  'Marital Status': 'ವೈವಾಹಿಕ ಸ್ಥಿತಿ',
+  'Marital status': 'ವೈವಾಹಿಕ ಸ್ಥಿತಿ',
+  'Date of Marriage': 'ಮದುವೆ ದಿನಾಂಕ',
+  'Date of marriage': 'ಮದುವೆ ದಿನಾಂಕ',
+  'Agriculture Land': 'ಕೃಷಿ ಭೂಮಿ',
+  'Agriculture land': 'ಕೃಷಿ ಭೂಮಿ',
+  'Own Site': 'ಸ್ವಂತ ನಿವೇಶನ',
+  'Own site': 'ಸ್ವಂತ ನಿವೇಶನ',
+  'Own Building': 'ಸ್ವಂತ ಕಟ್ಟಡ',
+  'Own building': 'ಸ್ವಂತ ಕಟ್ಟಡ',
+  'Yes': 'ಹೌದು',
+  'No': 'ಇಲ್ಲ',
+  'Remarks': 'ಷರಾ / ಟಿಪ್ಪಣಿ',
+  'Anything else the office should know': 'ಕಚೇರಿಗೆ ತಿಳಿಸಬೇಕಾದ ಇತರ ಮಾಹಿತಿ',
+  'Enter remarks': 'ಟಿಪ್ಪಣಿ ನಮೂದಿಸಿ',
+  'Please verify your information before submitting.':
+      'ಸಲ್ಲಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+  'Edit {title}': '{title} ತಿದ್ದುಪಡಿ',
+  'Draft saved.': 'ಕರಡು ಉಳಿಸಲಾಗಿದೆ.',
+  'Draft saved. For your safety the Aadhaar number is not saved; enter it again before submitting.':
+      'ಕರಡು ಉಳಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಸುರಕ್ಷತೆಗಾಗಿ ಆಧಾರ್ ಸಂಖ್ಯೆಯನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ; ಸಲ್ಲಿಸುವ ಮೊದಲು ಅದನ್ನು ಮತ್ತೆ ನಮೂದಿಸಿ.',
+  'Please complete "{title}".': 'ದಯವಿಟ್ಟು "{title}" ವಿಭಾಗವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
+  'Corrections sent. The office will review your registration again.':
+      'ತಿದ್ದುಪಡಿಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಕಚೇರಿಯವರು ನಿಮ್ಮ ನೋಂದಣಿಯನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.',
+  'Registration through the app is currently closed. Please contact the office.':
+      'ಆ್ಯಪ್ ಮೂಲಕ ನೋಂದಣಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಕಚೇರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+  'Registration Submitted': 'ನೋಂದಣಿ ಸಲ್ಲಿಸಲಾಗಿದೆ',
+  'Thank you. The registration of {name} has been sent to the office for review. You can follow its status under Registrations.':
+      'ಧನ್ಯವಾದಗಳು. {name} ಅವರ ನೋಂದಣಿಯನ್ನು ಪರಿಶೀಲನೆಗಾಗಿ ಕಚೇರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ನೋಂದಣಿಗಳು ವಿಭಾಗದಲ್ಲಿ ನೀವು ಇದರ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಬಹುದು.',
+  'Application No.': 'ಅರ್ಜಿ ಸಂಖ್ಯೆ',
+  'Reason for rejection': 'ತಿರಸ್ಕಾರಕ್ಕೆ ಕಾರಣ',
+  'Correction requested': 'ತಿದ್ದುಪಡಿ ಕೇಳಲಾಗಿದೆ',
+  'Correct & Resubmit': 'ತಿದ್ದುಪಡಿ ಮಾಡಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ',
+  'History': 'ಇತಿಹಾಸ',
+  'Identity': 'ಗುರುತು',
+  'Places': 'ಸ್ಥಳಗಳು',
+  'Other': 'ಇತರೆ',
+  'Sl No.': 'ಕ್ರ.ಸಂ.',
+  'Name': 'ಹೆಸರು',
+  'Something went wrong. Please try again.':
+      'ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'Show password': 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ',
+  'Hide password': 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ',
+
+  // Review / timeline actions
+  'Created': 'ರಚಿಸಲಾಗಿದೆ',
+  'Updated': 'ನವೀಕರಿಸಲಾಗಿದೆ',
+  'Verified': 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ',
+  'Resubmitted': 'ಮತ್ತೆ ಸಲ್ಲಿಸಲಾಗಿದೆ',
+
+  // Validation messages
+  'Enter the name': 'ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
+  'Enter at least 2 characters': 'ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳನ್ನು ನಮೂದಿಸಿ',
+  'Use at most 120 characters': 'ಗರಿಷ್ಠ 120 ಅಕ್ಷರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
+  'Use letters, spaces, dots and hyphens only':
+      'ಅಕ್ಷರಗಳು, ಸ್ಪೇಸ್, ಚುಕ್ಕೆ ಮತ್ತು ಹೈಫನ್‌ಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ',
+  'Enter the 12-digit Aadhaar number': '12 ಅಂಕಿಯ ಆಧಾರ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'This is not a valid Aadhaar number': 'ಇದು ಮಾನ್ಯವಾದ ಆಧಾರ್ ಸಂಖ್ಯೆ ಅಲ್ಲ',
+  'Enter a valid 6-digit PIN code': 'ಮಾನ್ಯವಾದ 6 ಅಂಕಿಯ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ',
+  'Enter your mobile number': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Enter a valid 10-digit mobile number': 'ಮಾನ್ಯವಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  'Enter your email address': 'ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ',
+  'Enter a valid email address': 'ಮಾನ್ಯವಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ',
+
+  // Standard backend dropdown options
+  'Male': 'ಪುರುಷ',
+  'Female': 'ಮಹಿಳೆ',
+  'Married': 'ವಿವಾಹಿತ',
+  'Unmarried': 'ಅವಿವಾಹಿತ',
+  'Spouse': 'ಸಂಗಾತಿ',
+  'Son': 'ಮಗ',
+  'Daughter': 'ಮಗಳು',
+  'Father': 'ತಂದೆ',
+  'Mother': 'ತಾಯಿ',
+  'Brother': 'ಸಹೋದರ',
+  'Sister': 'ಸಹೋದರಿ',
+  'Daughter-in-law': 'ಸೊಸೆ',
+  'Son-in-law': 'ಅಳಿಯ',
+  'Grandson': 'ಮೊಮ್ಮಗ',
+  'Granddaughter': 'ಮೊಮ್ಮಗಳು',
+  'Other relative': 'ಇತರ ಸಂಬಂಧಿಕರು',
+  'No formal education': 'ಔಪಚಾರಿಕ ಶಿಕ್ಷಣ ಇಲ್ಲ',
+  'Primary school': 'ಪ್ರಾಥಮಿಕ ಶಾಲೆ',
+  'High school (SSLC)': 'ಪ್ರೌಢಶಾಲೆ (SSLC)',
+  'Pre-university (PUC)': 'ಪಿಯುಸಿ (PUC)',
+  'Diploma / ITI': 'ಡಿಪ್ಲೊಮಾ / ITI',
+  'Graduate': 'ಪದವೀಧರರು',
+  'Post-graduate': 'ಸ್ನಾತಕೋತ್ತರ ಪದವಿ',
+  'Doctorate': 'ಡಾಕ್ಟರೇಟ್',
+  'Student': 'ವಿದ್ಯಾರ್ಥಿ',
+  'Government': 'ಸರ್ಕಾರಿ ಉದ್ಯೋಗ',
+  'Public sector': 'ಸಾರ್ವಜನಿಕ ವಲಯ',
+  'Private sector': 'ಖಾಸಗಿ ವಲಯ',
+  'Agriculturist': 'ಕೃಷಿಕ',
+  'Retired': 'ನಿವೃತ್ತ',
+  'Others': 'ಇತರರು',
+  'Channa Dasar': 'ಚನ್ನ ದಾಸರ್',
+  'Boleya Dasar': 'ಬೋಳೆಯ ದಾಸರ್',
+  'Mala Dasari': 'ಮಾಲ ದಾಸರಿ',
+  'Holeya Dasari': 'ಹೊಲೆಯ ದಾಸರಿ',
+
+  // Home refinements
+  'Announcements': 'ಪ್ರಕಟಣೆಗಳು',
+  'View All': 'ಎಲ್ಲಾ ನೋಡಿ',
+  'View Details': 'ವಿವರ ನೋಡಿ',
+  'Read More': 'ಇನ್ನಷ್ಟು ಓದಿ',
+  'No announcements yet.': 'ಇನ್ನೂ ಯಾವುದೇ ಪ್ರಕಟಣೆಗಳಿಲ್ಲ.',
+  'Pinned': 'ಮುಖ್ಯ',
+  'Previous slide': 'ಹಿಂದಿನ ಸ್ಲೈಡ್',
+  'Next slide': 'ಮುಂದಿನ ಸ್ಲೈಡ್',
 };

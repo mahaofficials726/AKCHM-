@@ -64,7 +64,7 @@ class _RegistrationDetailPageState
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          errorText(snap.error!),
+                          t(context, errorText(snap.error!)),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
@@ -73,7 +73,7 @@ class _RegistrationDetailPageState
                             backgroundColor: Brand.maroon,
                           ),
                           onPressed: () => setState(() => _data = _load()),
-                          child: const Text('Retry'),
+                          child: Text(t(context, 'Retry')),
                         ),
                       ],
                     ),
@@ -124,7 +124,7 @@ class _RegistrationDetailPageState
               borderRadius: const BorderRadius.all(Radius.circular(10)),
             ),
             child: Text(
-              '${status == RegStatus.rejected ? 'Reason for rejection' : 'Correction requested'}: $reason',
+              '${t(context, status == RegStatus.rejected ? 'Reason for rejection' : 'Correction requested')}: $reason',
               style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -148,7 +148,7 @@ class _RegistrationDetailPageState
             icon: Icons.history_rounded,
             title: 'History',
             children: <Widget>[
-              for (final Map<String, dynamic> t in timeline)
+              for (final Map<String, dynamic> tItem in timeline)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
@@ -161,9 +161,9 @@ class _RegistrationDetailPageState
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '${_actionLabel(Json.string(t, 'action'))}'
-                          '${Json.date(t, 'at') == null ? '' : ' · ${DateField.format(Json.date(t, 'at')!.toLocal())}'}'
-                          '${Json.stringOrNull(t, 'reason') == null ? '' : '\n${Json.string(t, 'reason')}'}',
+                          '${t(context, _actionLabel(Json.string(tItem, 'action')))}'
+                          '${Json.date(tItem, 'at') == null ? '' : ' · ${DateField.format(Json.date(tItem, 'at')!.toLocal())}'}'
+                          '${Json.stringOrNull(tItem, 'reason') == null ? '' : '\n${Json.string(tItem, 'reason')}'}',
                           style: const TextStyle(
                             fontSize: 14,
                             height: 1.4,
@@ -190,8 +190,14 @@ class _RegistrationDetailPageState
 /// All member fields, grouped, as read-only cards.
 List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
   String v(String k) => Json.stringOrNull(m, k) ?? '—';
+  String vt(String k) {
+    final String? raw = Json.stringOrNull(m, k);
+    return raw == null ? '—' : t(context, raw);
+  }
+
   final Map<String, dynamic>? extra = Json.map(m, 'extra');
-  String yn(String k) => m[k] is bool ? ((m[k] as bool) ? 'Yes' : 'No') : '—';
+  String yn(String k) =>
+      m[k] is bool ? t(context, (m[k] as bool) ? 'Yes' : 'No') : '—';
   String date(String k) {
     final DateTime? d = Json.date(m, k);
     return d == null ? '—' : DateField.format(d);
@@ -221,12 +227,12 @@ List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
         ('Family ID', v('familyCode')),
         ('Name', v('fullName')),
         ("Father's / Husband's name", v('fatherOrGuardianName')),
-        ('Gender', v('gender')),
+        ('Gender', vt('gender')),
         (
           'Date of birth',
-          '${date('dateOfBirth')}${age == null ? '' : ' ($age years)'}',
+          '${date('dateOfBirth')}${age == null ? '' : ' (${tf(context, '{age} years', <String, Object?>{'age': age})})'}',
         ),
-        ('Caste', v('casteCategory')),
+        ('Caste', vt('casteCategory')),
         ('Gotra / Bedagu', Json.stringOrNull(m, 'gotraBedagu') ?? v('gotra')),
         ('Aadhaar', v('aadhaar')),
       ],
@@ -260,8 +266,8 @@ List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
       Icons.school_outlined,
       'Education & Job',
       <(String, String)>[
-        ('Qualification', v('education')),
-        ('Job', v('occupation')),
+        ('Qualification', vt('education')),
+        ('Job', vt('occupation')),
         if (extra != null &&
             Json.stringOrNull(extra, 'futureAspiration') != null)
           ('Future aspiration', Json.string(extra, 'futureAspiration')),
@@ -271,7 +277,7 @@ List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
       Icons.real_estate_agent_outlined,
       'Marriage & Property',
       <(String, String)>[
-        ('Marital status', v('maritalStatus')),
+        ('Marital status', vt('maritalStatus')),
         ('Date of marriage', date('dateOfMarriage')),
         ('Agriculture land', yn('agricultureLand')),
         ('Own site', yn('ownSite')),

@@ -59,17 +59,23 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Delete draft?'),
-        content: Text('The draft for ${r.memberName} will be removed.'),
+        title: Text(t(context, 'Delete draft?')),
+        content: Text(
+          tf(
+            context,
+            'The draft for {name} will be removed.',
+            <String, Object?>{'name': t(context, r.memberName)},
+          ),
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(t(context, 'Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(t(context, 'Delete')),
           ),
         ],
       ),
@@ -103,7 +109,7 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
         foregroundColor: Colors.white,
         onPressed: _new,
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('New Registration'),
+        label: Text(t(context, 'New Registration')),
       ),
       body: Column(
         children: <Widget>[
@@ -121,8 +127,8 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
                 ),
                 error: (Object e, _) => _Message(
                   icon: Icons.cloud_off_rounded,
-                  text: errorText(e),
-                  action: 'Retry',
+                  text: t(context, errorText(e)),
+                  action: t(context, 'Retry'),
                   onAction: () => ref.invalidate(myRegistrationsProvider),
                 ),
                 data: (List<RegistrationSummary> all) {
@@ -133,7 +139,7 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
                         context,
                         'No registrations yet. Register yourself and your family members to receive your Personal ID.',
                       ),
-                      action: 'Start Registration',
+                      action: t(context, 'Start Registration'),
                       onAction: _new,
                     );
                   }
@@ -162,7 +168,9 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 8),
                                   child: ChoiceChip(
-                                    label: Text('$label (${count(f)})'),
+                                    label: Text(
+                                      '${t(context, label)} (${count(f)})',
+                                    ),
                                     selected: _filter == f,
                                     selectedColor: Brand.maroon,
                                     backgroundColor: Colors.white,
@@ -231,7 +239,7 @@ class StatusChip extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(20)),
       ),
       child: Text(
-        status.label,
+        t(context, status.label),
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w800,
@@ -280,7 +288,7 @@ class _RegistrationCard extends StatelessWidget {
                       children: <Widget>[
                         Flexible(
                           child: Text(
-                            r.regNo ?? 'Draft',
+                            r.regNo ?? t(context, 'Draft'),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -294,7 +302,7 @@ class _RegistrationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${r.title} · ${r.memberName}',
+                      '${t(context, r.title)} · ${t(context, r.memberName)}',
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -311,9 +319,13 @@ class _RegistrationCard extends StatelessWidget {
                       ),
                     if (when.isNotEmpty)
                       Text(
-                        r.status == RegStatus.draft
-                            ? 'Last saved on $when'
-                            : 'Submitted on $when',
+                        tf(
+                          context,
+                          r.status == RegStatus.draft
+                              ? 'Last saved on {date}'
+                              : 'Submitted on {date}',
+                          <String, Object?>{'date': when},
+                        ),
                         style: const TextStyle(
                           fontSize: 13,
                           color: Brand.inkMuted,
@@ -337,7 +349,7 @@ class _RegistrationCard extends StatelessWidget {
               ),
               if (onDelete != null)
                 IconButton(
-                  tooltip: 'Delete draft',
+                  tooltip: t(context, 'Delete draft'),
                   onPressed: onDelete,
                   icon: const Icon(
                     Icons.delete_outline_rounded,

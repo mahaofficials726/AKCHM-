@@ -183,7 +183,11 @@ class _RegistrationWizardPageState
         );
         showMessage(
           context,
-          'Please complete "${wizardSteps[i].title}".',
+          tf(
+            context,
+            'Please complete "{title}".',
+            <String, Object?>{'title': t(context, wizardSteps[i].title)},
+          ),
           error: true,
         );
         return;
@@ -379,9 +383,11 @@ class _RegistrationWizardPageState
   Widget _body(RegistrationConfig config, Profile profile) {
     _prefillFrom(profile);
     if (!config.registrationOpen && !_resubmit) {
-      return const _LoadError(
-        message:
-            'Registration through the app is currently closed. Please contact the office.',
+      return _LoadError(
+        message: t(
+          context,
+          'Registration through the app is currently closed. Please contact the office.',
+        ),
       );
     }
     final StepContext c = StepContext(
@@ -457,72 +463,84 @@ class _RegistrationWizardPageState
   Widget _review(StepContext c) {
     final RegistrationForm f = _form;
     final bool married = f.isMarried(c.config.list('MARITAL_STATUS'));
-    String yn(bool? v) => v == null ? '—' : (v ? 'Yes' : 'No');
+    String yn(bool? v) => v == null ? '—' : t(context, v ? 'Yes' : 'No');
     String clean(String s) => s.trim().isEmpty ? '—' : s.trim();
     final List<(int, List<(String, String)>)> sections =
         <(int, List<(String, String)>)>[
           (
             0,
             <(String, String)>[
-              ('Registering', f.isSelf ? 'Myself' : 'A family member'),
-              ('Full name', clean(f.fullName)),
-              ("Father's / Husband's name", clean(f.fatherOrGuardianName)),
-              ('Gender', c.label('GENDER', f.genderId)),
               (
-                'Date of birth',
+                t(context, 'Registering'),
+                t(context, f.isSelf ? 'Myself' : 'A family member'),
+              ),
+              (t(context, 'Full name'), clean(f.fullName)),
+              (
+                t(context, "Father's / Husband's name"),
+                clean(f.fatherOrGuardianName),
+              ),
+              (t(context, 'Gender'), c.label('GENDER', f.genderId)),
+              (
+                t(context, 'Date of birth'),
                 f.dateOfBirth == null
                     ? '—'
-                    : '${DateField.format(f.dateOfBirth!)} (${f.age} years)',
+                    : '${DateField.format(f.dateOfBirth!)} (${tf(context, '{age} years', <String, Object?>{'age': f.age})})',
               ),
-              ('Mobile', f.mobile.isEmpty ? '—' : '+91 ${f.mobile}'),
+              (
+                t(context, 'Mobile'),
+                f.mobile.isEmpty ? '—' : '+91 ${f.mobile}',
+              ),
             ],
           ),
           (
             1,
             <(String, String)>[
-              ('Email', clean(f.email)),
+              (t(context, 'Email'), clean(f.email)),
               (
-                'Aadhaar',
+                t(context, 'Aadhaar'),
                 f.aadhaar.length == 12
                     ? 'XXXX XXXX ${f.aadhaar.substring(8)}'
                     : (f.aadhaar.isEmpty ? '—' : f.aadhaar),
               ),
-              ('Postal address', clean(f.postalAddress)),
+              (t(context, 'Postal address'), clean(f.postalAddress)),
               if (!_resubmit && f.mode == FamilyMode.newFamily)
-                ('PIN code', clean(f.pincode)),
+                (t(context, 'PIN code'), clean(f.pincode)),
             ],
           ),
           (
             2,
             <(String, String)>[
-              ('Caste', c.label('CASTE_CATEGORY', f.casteCategoryId)),
-              ('Gotra / Bedagu', clean(f.gotraBedagu)),
-              ('RD No.', clean(f.rdNumber)),
+              (t(context, 'Caste'), c.label('CASTE_CATEGORY', f.casteCategoryId)),
+              (t(context, 'Gotra / Bedagu'), clean(f.gotraBedagu)),
+              (t(context, 'RD No.'), clean(f.rdNumber)),
             ],
           ),
           (
             3,
             <(String, String)>[
-              ('Native place', f.native.isEmpty ? '—' : f.native.describe()),
+              (
+                t(context, 'Native place'),
+                f.native.isEmpty ? '—' : f.native.describe(),
+              ),
             ],
           ),
           (
             4,
             <(String, String)>[
               if (_resubmit)
-                ('Family ID', clean(f.familyCode))
+                (t(context, 'Family ID'), clean(f.familyCode))
               else if (f.mode == FamilyMode.newFamily)
                 (
-                  'Present residence',
+                  t(context, 'Present residence'),
                   f.present.isEmpty ? '—' : f.present.describe(),
                 )
               else ...<(String, String)>[
-                ('Family ID', clean(f.familyCode.toUpperCase())),
-                ('Family', f.family?.place ?? '—'),
+                (t(context, 'Family ID'), clean(f.familyCode.toUpperCase())),
+                (t(context, 'Family'), f.family?.place ?? '—'),
               ],
               if (f.mode == FamilyMode.existingFamily)
                 (
-                  'Relationship to head',
+                  t(context, 'Relationship to head'),
                   c.label('RELATIONSHIP', f.relationshipId),
                 ),
             ],
@@ -530,36 +548,39 @@ class _RegistrationWizardPageState
           (
             5,
             <(String, String)>[
-              ('Qualification', c.label('EDUCATION', f.educationId)),
-              ('Job', c.label('OCCUPATION', f.occupationId)),
+              (t(context, 'Qualification'), c.label('EDUCATION', f.educationId)),
+              (t(context, 'Job'), c.label('OCCUPATION', f.occupationId)),
             ],
           ),
           (
             6,
             <(String, String)>[
-              ('Marital status', c.label('MARITAL_STATUS', f.maritalStatusId)),
+              (
+                t(context, 'Marital status'),
+                c.label('MARITAL_STATUS', f.maritalStatusId),
+              ),
               if (married)
                 (
-                  'Date of marriage',
+                  t(context, 'Date of marriage'),
                   f.dateOfMarriage == null
                       ? '—'
                       : DateField.format(f.dateOfMarriage!),
                 ),
-              ('Agriculture land', yn(f.agricultureLand)),
-              ('Own site', yn(f.ownSite)),
-              ('Own building', yn(f.ownBuilding)),
-              ('Remarks', clean(f.remarks)),
+              (t(context, 'Agriculture land'), yn(f.agricultureLand)),
+              (t(context, 'Own site'), yn(f.ownSite)),
+              (t(context, 'Own building'), yn(f.ownBuilding)),
+              (t(context, 'Remarks'), clean(f.remarks)),
             ],
           ),
         ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
-            'Please verify your information before submitting.',
-            style: TextStyle(fontSize: 15, color: Brand.ink),
+            t(context, 'Please verify your information before submitting.'),
+            style: const TextStyle(fontSize: 15, color: Brand.ink),
           ),
         ),
         for (final (int step, List<(String, String)> rows)
@@ -639,7 +660,7 @@ class _Header extends StatelessWidget {
           Row(
             children: <Widget>[
               IconButton(
-                tooltip: 'Back',
+                tooltip: t(context, 'Back'),
                 onPressed: onBack,
                 icon: const Icon(Icons.arrow_back_rounded, color: Brand.maroon),
               ),
@@ -831,7 +852,11 @@ class _ReviewCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Edit $title',
+                tooltip: tf(
+                  context,
+                  'Edit {title}',
+                  <String, Object?>{'title': title},
+                ),
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined, color: Brand.maroon),
               ),
@@ -877,7 +902,7 @@ class _LoadError extends StatelessWidget {
             const Icon(Icons.cloud_off_rounded, size: 48, color: Brand.maroon),
             const SizedBox(height: 12),
             Text(
-              message,
+              t(context, message),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),
@@ -886,11 +911,11 @@ class _LoadError extends StatelessWidget {
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
                 onPressed: onRetry,
-                child: const Text('Retry'),
+                child: Text(t(context, 'Retry')),
               ),
             TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Go back'),
+              child: Text(t(context, 'Go back')),
             ),
           ],
         ),

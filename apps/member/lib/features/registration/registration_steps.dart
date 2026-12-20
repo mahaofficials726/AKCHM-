@@ -79,8 +79,10 @@ class StepContext {
   }
 
   /// Label of option [id] in [category], or '—'.
-  String label(String category, String? id) =>
-      option(category, id)?.label ?? '—';
+  String label(String category, String? id) {
+    final Option? opt = option(category, id);
+    return opt == null ? '—' : t(context, opt.label);
+  }
 }
 
 /// One page of the wizard.
@@ -123,7 +125,7 @@ Widget _optionPicker(
     value: c.option(category, value),
     required: c.needs(key, fallback: fallbackRequired),
     load: () async => c.config.list(category),
-    itemLabel: (Option o) => o.label,
+    itemLabel: (Option o) => t(c.context, o.label),
     isSame: (Option a, Option b) => a.id == b.id,
     serverError: c.errors[key],
     onChanged: (Option? o) => c.update(() => onChanged(o?.id), <String>[key]),
@@ -283,7 +285,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
           hint: 'Enter full name',
           icon: Icons.person_outline_rounded,
           textCapitalization: TextCapitalization.words,
-          validator: Validators.name,
+          validator: tValidator(c.context, Validators.name),
           serverError: c.errors['fullName'],
           onChanged: (String v) =>
               c.update(() => f.fullName = v, <String>['fullName']),
@@ -298,9 +300,12 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             hint: "Enter father's / husband's name",
             icon: Icons.person_outline_rounded,
             textCapitalization: TextCapitalization.words,
-            validator: c.needs('fatherOrGuardianName', fallback: true)
-                ? Validators.name
-                : Validators.optionalName,
+            validator: tValidator(
+              c.context,
+              c.needs('fatherOrGuardianName', fallback: true)
+                  ? Validators.name
+                  : Validators.optionalName,
+            ),
             serverError: c.errors['fatherOrGuardianName'],
             onChanged: (String v) => c.update(
               () => f.fatherOrGuardianName = v,
@@ -342,7 +347,11 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                   if (d != null &&
                       age != null &&
                       age < c.config.minimumAgeYears) {
-                    return 'Must be at least ${c.config.minimumAgeYears} years old';
+                    return tf(
+                      c.context,
+                      'Must be at least {age} years old',
+                      <String, Object?>{'age': c.config.minimumAgeYears},
+                    );
                   }
                   return null;
                 },
@@ -360,7 +369,11 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                   InputDecorator(
                     decoration: brandDecoration(),
                     child: Text(
-                      f.age == null ? '--' : '${f.age} years',
+                      f.age == null
+                          ? '--'
+                          : tf(c.context, '{age} years', <String, Object?>{
+                              'age': f.age,
+                            }),
                       style: const TextStyle(fontSize: 16, color: Brand.ink),
                     ),
                   ),
@@ -383,9 +396,12 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(10),
             ],
-            validator: (c.needs('mobile') || f.isSelf)
-                ? Validators.mobile
-                : Validators.optionalMobile,
+            validator: tValidator(
+              c.context,
+              (c.needs('mobile') || f.isSelf)
+                  ? Validators.mobile
+                  : Validators.optionalMobile,
+            ),
             serverError: c.errors['mobile'],
             onChanged: (String v) =>
                 c.update(() => f.mobile = v, <String>['mobile']),
@@ -416,9 +432,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             hint: 'Enter email address',
             icon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
-            validator: c.needs('email')
-                ? Validators.email
-                : Validators.optionalEmail,
+            validator: tValidator(
+              c.context,
+              c.needs('email') ? Validators.email : Validators.optionalEmail,
+            ),
             serverError: c.errors['email'],
             onChanged: (String v) =>
                 c.update(() => f.email = v, <String>['email']),
@@ -439,8 +456,8 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               LengthLimitingTextInputFormatter(12),
             ],
             validator: (String? v) => c.needs('aadhaar') && (v ?? '').isEmpty
-                ? 'Enter the Aadhaar number'
-                : Validators.aadhaar(v),
+                ? t(c.context, 'Enter the Aadhaar number')
+                : tMaybe(c.context, Validators.aadhaar(v)),
             serverError: c.errors['aadhaar'],
             onChanged: (String v) =>
                 c.update(() => f.aadhaar = v, <String>['aadhaar']),
@@ -448,8 +465,11 @@ final List<WizardStep> wizardSteps = <WizardStep>[
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(
-              c.config.fields['aadhaar']?.helpText ??
-                  'Used only to prevent duplicate registration. Only the last four digits are kept.',
+              t(
+                c.context,
+                c.config.fields['aadhaar']?.helpText ??
+                    'Used only to prevent duplicate registration. Only the last four digits are kept.',
+              ),
               style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),
           ),
@@ -466,7 +486,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             maxLines: 3,
             maxLength: 500,
             validator: c.needs('postalAddress')
-                ? Validators.required('Enter the postal address')
+                ? tValidator(
+                    c.context,
+                    Validators.required('Enter the postal address'),
+                  )
                 : null,
             serverError:
                 c.errors['postalAddress'] ?? c.errors['present.addressLine'],
@@ -492,8 +515,8 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               LengthLimitingTextInputFormatter(6),
             ],
             validator: (String? v) => c.needs('pincode') && (v ?? '').isEmpty
-                ? 'Enter the PIN code'
-                : Validators.pincode(v),
+                ? t(c.context, 'Enter the PIN code')
+                : tMaybe(c.context, Validators.pincode(v)),
             serverError: c.errors['present.pincode'],
             onChanged: (String v) =>
                 c.update(() => f.pincode = v, <String>['present.pincode']),
@@ -535,7 +558,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             icon: Icons.account_tree_outlined,
             maxLength: 120,
             validator: c.needs('gotraBedagu')
-                ? Validators.required('Enter the gotra / bedagu')
+                ? tValidator(
+                    c.context,
+                    Validators.required('Enter the gotra / bedagu'),
+                  )
                 : null,
             serverError: c.errors['gotraBedagu'],
             onChanged: (String v) =>
@@ -553,7 +579,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             icon: Icons.numbers_rounded,
             maxLength: 60,
             validator: c.needs('rdNumber')
-                ? Validators.required('Enter the RD number')
+                ? tValidator(
+                    c.context,
+                    Validators.required('Enter the RD number'),
+                  )
                 : null,
             serverError: c.errors['rdNumber'],
             onChanged: (String v) =>
@@ -600,8 +629,15 @@ final List<WizardStep> wizardSteps = <WizardStep>[
         return <Widget>[
           _Note(
             f.familyCode.isEmpty
-                ? 'The family and present residence of this registration cannot be changed here.'
-                : 'Family ID ${f.familyCode}. The family and present residence cannot be changed here.',
+                ? t(
+                    c.context,
+                    'The family and present residence of this registration cannot be changed here.',
+                  )
+                : tf(
+                    c.context,
+                    'Family ID {code}. The family and present residence cannot be changed here.',
+                    <String, Object?>{'code': f.familyCode},
+                  ),
           ),
           if (f.mode == FamilyMode.existingFamily) ...<Widget>[
             fieldGap,
@@ -645,7 +681,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                   f.present.taluk == f.native.taluk &&
                   f.present.village == f.native.village &&
                   f.present.gramPanchayat == f.native.gramPanchayat,
-              title: const Text('Same as native place'),
+              title: Text(t(c.context, 'Same as native place')),
               onChanged: (bool? v) => c.update(
                 () {
                   if (v ?? false) {
@@ -688,10 +724,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
     keys: const <String>['educationId', 'educationOther', 'occupationId'],
     build: (StepContext c) {
       final RegistrationForm f = c.form;
-      final String qualification = c
-          .label('EDUCATION', f.educationId)
-          .toLowerCase();
-      final bool isSchoolStudent = qualification.contains('school');
+      final Option? education = c.option('EDUCATION', f.educationId);
+      final bool isSchoolStudent = (education?.label ?? '')
+          .toLowerCase()
+          .contains('school');
       return <Widget>[
         if (c.shows('educationId'))
           _optionPicker(
@@ -823,7 +859,10 @@ final List<WizardStep> wizardSteps = <WizardStep>[
             maxLines: 3,
             maxLength: 1000,
             validator: c.needs('remarks')
-                ? Validators.required('Enter remarks')
+                ? tValidator(
+                    c.context,
+                    Validators.required('Enter remarks'),
+                  )
                 : null,
             serverError: c.errors['remarks'],
             onChanged: (String v) =>
@@ -855,7 +894,7 @@ class _Note extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              text,
+              t(context, text),
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -885,7 +924,7 @@ class _FamilyLookupState extends State<_FamilyLookup> {
   Future<void> _find() async {
     final RegistrationForm f = widget.c.form;
     if (f.familyCode.trim().length < 3) {
-      setState(() => _error = 'Enter the Family ID');
+      setState(() => _error = t(context, 'Enter the Family ID'));
       return;
     }
     setState(() {
@@ -921,11 +960,13 @@ class _FamilyLookupState extends State<_FamilyLookup> {
           icon: Icons.family_restroom_outlined,
           textCapitalization: TextCapitalization.characters,
           validator: (String? v) {
-            if ((v ?? '').trim().length < 3) return 'Enter the Family ID';
+            if ((v ?? '').trim().length < 3) {
+              return t(context, 'Enter the Family ID');
+            }
             if (f.family == null ||
                 f.family!.familyCode.toUpperCase() !=
                     f.familyCode.trim().toUpperCase()) {
-              return 'Tap "Find family" to check this Family ID';
+              return t(context, 'Tap "Find family" to check this Family ID');
             }
             return null;
           },
@@ -951,7 +992,7 @@ class _FamilyLookupState extends State<_FamilyLookup> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.search_rounded),
-            label: const Text('Find family'),
+            label: Text(t(context, 'Find family')),
           ),
         ),
         if (f.family != null) ...<Widget>[
@@ -964,9 +1005,16 @@ class _FamilyLookupState extends State<_FamilyLookup> {
               border: Border.all(color: Brand.success.withValues(alpha: 0.4)),
             ),
             child: Text(
-              'Family ${f.family!.familyCode}\n'
-              '${f.family!.place}\n'
-              'Head: ${f.family!.headName ?? '—'} · ${f.family!.memberCount} member(s)',
+              tf(
+                context,
+                'Family {code}\n{place}\nHead: {head} · {count} member(s)',
+                <String, Object?>{
+                  'code': f.family!.familyCode,
+                  'place': f.family!.place,
+                  'head': f.family!.headName ?? '—',
+                  'count': f.family!.memberCount,
+                },
+              ),
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.5,

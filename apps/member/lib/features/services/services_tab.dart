@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
+import '../../shared/notices.dart';
+import '../../shared/widgets/app_ui.dart';
+import '../../shared/widgets/state_views.dart';
 import 'service_detail_page.dart';
 
 /// A service card, as the admin publishes it (`/public/services`).
@@ -31,7 +34,7 @@ class CommunityService {
         : Json.stringOrNull(Json.map(j, 'category')!, 'name'),
   );
 
-  /// URL key; empty for the built-in fallback list.
+  /// URL key of the service's detail page.
   final String slug;
 
   /// Name.
@@ -87,366 +90,238 @@ IconData serviceIcon(String? name, String hint) {
   final IconData? named = _iconNames[(name ?? '').trim().toLowerCase()];
   if (named != null) return named;
   final String h = hint.toLowerCase();
-  if (h.contains('educat') || h.contains('scholar'))
+  if (h.contains('educat') || h.contains('scholar')) {
     return Icons.school_rounded;
-  if (h.contains('health') || h.contains('medical'))
+  }
+  if (h.contains('health') || h.contains('medical')) {
     return Icons.monitor_heart_rounded;
-  if (h.contains('self') || h.contains('business'))
+  }
+  if (h.contains('self') || h.contains('business')) {
     return Icons.savings_rounded;
+  }
   if (h.contains('employ') || h.contains('job')) return Icons.work_rounded;
   if (h.contains('marriage')) return Icons.favorite_rounded;
   if (h.contains('welfare')) return Icons.volunteer_activism_rounded;
   return Icons.groups_rounded;
 }
 
-/// Shown when the server cannot be reached or nothing is published yet.
-const List<CommunityService> fallbackServices = <CommunityService>[
-  CommunityService(
-    slug: '',
-    title: 'Education Support',
-    description: 'Scholarships, fee assistance and educational guidance',
-    iconName: 'school',
-  ),
-  CommunityService(
-    slug: '',
-    title: 'Health Support',
-    description: 'Medical assistance, health camps and wellness programmes',
-    iconName: 'health',
-  ),
-  CommunityService(
-    slug: '',
-    title: 'Employment Support',
-    description: 'Skill development, job opportunities and career guidance',
-    iconName: 'work',
-  ),
-  CommunityService(
-    slug: '',
-    title: 'Self-Employment',
-    description: 'Support for small businesses and entrepreneurship',
-    iconName: 'savings',
-  ),
-  CommunityService(
-    slug: '',
-    title: 'Welfare Support',
-    description: 'Financial aid and emergency assistance',
-    iconName: 'volunteer_activism',
-  ),
-  CommunityService(
-    slug: '',
-    title: 'Community Development',
-    description: 'Social programmes, community projects and capacity building',
-    iconName: 'groups',
-  ),
-];
-
-/// Published services from the admin panel.
+/// Published services from the admin panel (`/public/services`).
+///
+/// Fails when the server cannot be reached, so the page can offer "Retry";
+/// an empty list means the admin has not published any service yet.
 final FutureProvider<List<CommunityService>> servicesProvider =
     FutureProvider<List<CommunityService>>((Ref ref) async {
-      try {
-        final Map<String, dynamic> j = await ref
-            .read(apiClientProvider)
-            .getMap('/public/services', auth: false);
-        final List<CommunityService> items = Json.list(
-          j,
-          'items',
-          CommunityService.fromJson,
-        );
-        return items.isEmpty ? fallbackServices : items;
-      } on Object {
-        return fallbackServices;
-      }
+      final Map<String, dynamic> j = await ref
+          .read(apiClientProvider)
+          .getMap('/public/services', auth: false);
+      return Json.list(j, 'items', CommunityService.fromJson);
     });
 
-/// "Our Services": brand banner, heading and the admin-managed services.
+/// "Our Services": heading and the admin-managed services, with loading,
+/// empty and error states.
 class ServicesTab extends ConsumerWidget {
   /// Creates the tab.
   const ServicesTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<CommunityService> services =
-        ref.watch(servicesProvider).valueOrNull ?? fallbackServices;
-    final int columns = MediaQuery.sizeOf(context).width >= 700 ? 3 : 2;
+    final AsyncValue<List<CommunityService>> async = ref.watch(
+      servicesProvider,
+    );
+    final List<CommunityService>? services = async.valueOrNull;
+    final double width = MediaQuery.sizeOf(context).width;
+    final int columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+    final SliverGridDelegate grid = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      mainAxisExtent: 232,
+    );
     return RefreshIndicator(
       color: Brand.maroon,
       onRefresh: () async {
         ref.invalidate(servicesProvider);
-        await ref.read(servicesProvider.future);
+        // The error, if any, is shown by the page itself.
+        await ref
+            .read(servicesProvider.future)
+            .catchError((Object _) => const <CommunityService>[]);
       },
       child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: <Widget>[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            padding: const EdgeInsets.fromLTRB(Ui.page, 10, Ui.page, 16),
             sliver: SliverToBoxAdapter(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     t(context, 'Our Services'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamilyFallback: Brand.serifFallback,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: Brand.maroon,
-                    ),
+                    style: Ui.heading.copyWith(fontSize: 26),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     t(context, 'Social Services for Our Community'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w500,
-                      color: Brand.ink,
-                    ),
+                    style: Ui.body.copyWith(color: Brand.inkMuted),
                   ),
-                  const SizedBox(height: 14),
                 ],
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-            sliver: SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 198,
+          if (services == null && async.hasError)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: ErrorState(
+                  message: errorText(async.error!),
+                  onRetry: () => ref.invalidate(servicesProvider),
+                ),
               ),
-              itemCount: services.length,
-              itemBuilder: (BuildContext context, int i) => _ServiceCard(
-                service: services[i],
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ServiceDetailPage(service: services[i]),
+            )
+          else if (services == null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(Ui.page, 0, Ui.page, 24),
+              sliver: SliverGrid.builder(
+                gridDelegate: grid,
+                itemCount: 6,
+                itemBuilder: (_, _) => const Skeleton(radius: Ui.radius),
+              ),
+            )
+          else if (services.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: EmptyState(
+                  icon: Icons.volunteer_activism_outlined,
+                  title: 'No services yet',
+                  message:
+                      'Services will appear here as soon as they are published.',
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(Ui.page, 0, Ui.page, 28),
+              sliver: SliverGrid.builder(
+                gridDelegate: grid,
+                itemCount: services.length,
+                itemBuilder: (BuildContext context, int i) => Reveal(
+                  delay: Duration(milliseconds: 40 * (i < 8 ? i : 8)),
+                  child: _ServiceCard(
+                    service: services[i],
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ServiceDetailPage(service: services[i]),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// Mockup card: cream panel with a gold border, a maroon icon ribbon in the
-/// top-left corner, the illustration (admin image, else a drawn icon) on the
-/// right, a bold title, a short description, a gold arrow button and a
-/// maroon swoosh in the bottom-left corner.
+/// Service card: the admin's image (or the service icon on a tinted panel),
+/// the category, the name and a short description.
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({required this.service, required this.onTap});
 
   final CommunityService service;
   final VoidCallback onTap;
 
-  static const BorderRadius _radius = BorderRadius.all(Radius.circular(14));
-  static const Color _gold = Color(0xFFD9A441);
-  static const Color _goldDeep = Color(0xFFB8801F);
-
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final Widget iconPanel = DecoratedBox(
       decoration: const BoxDecoration(
-        borderRadius: _radius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFFFFBF2), Color(0xFFFBEBD2)],
+          colors: <Color>[Color(0xFFFDF3E0), Color(0xFFF8E2BC)],
         ),
-        border: Border.fromBorderSide(BorderSide(color: _gold, width: 1.4)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Color(0x267E030D),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.all(Radius.circular(12.6)),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(
-              children: <Widget>[
-                const Positioned(
-                  left: 0,
-                  bottom: 0,
-                  child: CustomPaint(
-                    size: Size(46, 16),
-                    painter: _SwooshPainter(),
-                  ),
-                ),
-                Positioned(top: 0, left: 0, child: _ribbon()),
-                Positioned(
-                  top: 6,
-                  right: 8,
-                  left: 64,
-                  height: 60,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _illustration(),
-                  ),
-                ),
-                Positioned(right: 8, bottom: 8, child: _arrow()),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 68, 10, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
+      child: Center(
+        child: Icon(service.icon, size: 42, color: service.iconColor),
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: t(context, service.title),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 92,
+              child: NetImage(url: service.imageUrl, fallback: iconPanel),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (service.category != null) ...<Widget>[
                       Text(
-                        t(context, service.title),
-                        maxLines: 2,
+                        t(context, service.category!).toUpperCase(),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 17,
-                          height: 1.15,
+                          fontSize: 10.5,
+                          letterSpacing: 0.8,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF1E1410),
+                          color: Color(0xFFA06A00),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 30),
+                      const SizedBox(height: 3),
+                    ],
+                    Text(
+                      t(context, service.title),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.title.copyWith(fontSize: 15.5, height: 1.2),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: Text(
+                        t(context, service.description),
+                        maxLines: 3,
+                        overflow: TextOverflow.fade,
+                        style: Ui.caption.copyWith(fontSize: 12.5),
+                      ),
+                    ),
+                    Row(
+                      children: <Widget>[
+                        Flexible(
                           child: Text(
-                            t(context, service.description),
-                            maxLines: 4,
+                            t(context, 'View Details'),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12.5,
-                              height: 1.3,
-                              color: Brand.ink,
+                              fontWeight: FontWeight.w700,
+                              color: Brand.maroon,
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: Brand.maroon,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-
-  /// Maroon corner ribbon with the white service icon.
-  Widget _ribbon() {
-    return Container(
-      width: 54,
-      height: 50,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFA3121E), Color(0xFF6E020B)],
-        ),
-        borderRadius: BorderRadius.only(bottomRight: Radius.circular(20)),
-        border: Border(
-          right: BorderSide(color: _gold, width: 1.2),
-          bottom: BorderSide(color: _gold, width: 1.2),
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Color(0x337E030D),
-            blurRadius: 6,
-            offset: Offset(1, 2),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Icon(service.icon, color: Colors.white, size: 28),
-    );
-  }
-
-  /// The admin image, else a drawn icon on a soft gold glow.
-  Widget _illustration() {
-    final Widget drawn = Container(
-      width: 60,
-      height: 60,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: <Color>[Color(0xFFFCE3A8), Color(0x00FCE3A8)],
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Icon(service.icon, color: service.iconColor, size: 40),
-    );
-    if (service.imageUrl == null) return drawn;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.network(
-        service.imageUrl!,
-        width: 84,
-        height: 60,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => drawn,
-      ),
-    );
-  }
-
-  /// Gold round "open" button.
-  Widget _arrow() {
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFF6D27A), _goldDeep],
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Color(0x40B8801F),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.arrow_forward_rounded,
-        size: 17,
-        color: Color(0xFF5A0209),
-      ),
-    );
-  }
-}
-
-/// Maroon corner swoosh with a gold edge (bottom-left of the card).
-class _SwooshPainter extends CustomPainter {
-  const _SwooshPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path curve = Path()
-      ..moveTo(0, 0)
-      ..quadraticBezierTo(
-        size.width * 0.35,
-        size.height,
-        size.width,
-        size.height,
-      );
-    final Path fill = Path.from(curve)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(fill, Paint()..color = const Color(0xFF8E0A15));
-    canvas.drawPath(
-      curve,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = const Color(0xFFD9A441),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SwooshPainter oldDelegate) => false;
 }

@@ -62,7 +62,7 @@ export class ApprovalsController {
     const raw = await this.prisma.member.findUniqueOrThrow({ where: { id }, select: { aadhaarHash: true, fullName: true, dateOfBirth: true, mobile: true, familyId: true } });
     const duplicates: { code: string; message: string; refs: string[] }[] = [];
     const sameNameDob = await this.prisma.member.findMany({ where: { id: { not: id }, dateOfBirth: raw.dateOfBirth, fullName: { equals: raw.fullName, mode: 'insensitive' }, status: { not: 'REJECTED' } }, select: { applicationNo: true, memberCode: true } });
-    if (sameNameDob.length) duplicates.push({ code: 'POSSIBLE_DUPLICATE', message: 'Another member has the same name and date of birth.', refs: sameNameDob.map((x) => x.memberCode ?? x.applicationNo) });
+    if (sameNameDob.length) duplicates.push({ code: 'POSSIBLE_DUPLICATE', message: 'Another person has the same name and date of birth.', refs: sameNameDob.map((x) => x.memberCode ?? x.applicationNo) });
     if (raw.mobile) {
       const sameMobile = await this.prisma.member.findMany({ where: { id: { not: id }, mobile: raw.mobile, familyId: { not: raw.familyId }, status: { not: 'REJECTED' } }, select: { applicationNo: true, memberCode: true } });
       if (sameMobile.length) duplicates.push({ code: 'MOBILE_IN_OTHER_FAMILY', message: 'This mobile number is also recorded in another family.', refs: sameMobile.map((x) => x.memberCode ?? x.applicationNo) });

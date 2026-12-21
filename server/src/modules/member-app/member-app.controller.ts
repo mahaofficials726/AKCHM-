@@ -6,7 +6,8 @@ import { randomInt } from 'node:crypto';
 import { Public } from '../../common/auth';
 import { config } from '../../common/config';
 import { hashPassword, hmac, randomToken, sha256, verifyPassword } from '../../common/crypto';
-import { ApiError, invalid, notFound, unauthorized } from '../../common/errors';
+import { aadhaarFields, aadhaarHash, isValidAadhaar, maskAadhaar, normalizeAadhaar } from '../../common/aadhaar';
+import { ApiError, conflict, invalid, notFound, unauthorized } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { PasswordRule } from '../auth/auth.controller';
 
@@ -31,6 +32,19 @@ const password = (v: unknown) => {
   if (!PasswordRule.re.test(p)) throw new ApiError(422, 'VALIDATION_FAILED', PasswordRule.msg, { fields: { password: PasswordRule.msg } });
   return p;
 };
+/**
+ * Aadhaar is mandatory for registrations from the app. Returns the 12 digits,
+ * or a 422 on `member.aadhaar` (the app shows it on the Aadhaar field).
+ * Messages match the app's own wording so they are translated there.
+ */
+function requiredAadhaar(v: unknown): string {
+  const n = typeof v === 'string' ? normalizeAadhaar(v) : '';
+  const fail = (msg: string) => new ApiError(422, 'VALIDATION_FAILED', msg, { fields: { 'member.aadhaar': msg } });
+  if (!n) throw fail('Enter the Aadhaar number');
+  if (!/^\d{12}$/.test(n)) throw fail('Enter the 12-digit Aadhaar number');
+  if (!isValidAadhaar(n)) throw fail('This is not a valid Aadhaar number');
+  return n;
+}
 type MemberAccountData = {
   id: string;
   displayName: string;
@@ -273,8 +287,7 @@ export class MemberAppController {
 
   @Get('public/bootstrap') async bootstrap() { const org = await this.org(); return { branding: { logoUrl: org.logoUrl }, organization: org, footer: org, policies: [], signInPolicies: [], auth: { otpEnabled: true, googleEnabled: false, registrationOpen: true }, versions: { branding: 1, organization: 1, home: 1, footer: 1 }, contentVersion: 'server' }; }
   private async org() { const s = await this.prisma.organizationSettings.findUnique({ where: { id: 'default' } }); return { logoUrl: s?.logoPath ? `/api/v1/files/public/${s.logoPath}` : null, footerText: s?.footerText ?? null, postalAddress: s?.postalAddress ?? null, socialLinks: [] }; }
-  @Get('public/home') async home() { return { version: 1, content: null, featuredServices: [], announcements: [] }; }
-  @Get('public/services') async services() { return { items: [] }; }
+  // public/home, public/announcements and public/services are served by ContentController.
   @Get('public/policies') async policies() { return { items: [] }; }
   @Get('public/registration-config') async registrationConfig() { const opts = await this.prisma.masterOption.findMany({ where: { isActive: true }, orderBy: [{ categoryKey: 'asc' }, { sortOrder: 'asc' }] }); const options: Record<string, unknown[]> = {}; for (const o of opts) (options[o.categoryKey] ??= []).push({ id: o.id, code: o.code, label: o.label }); return { fields: [], options, categories: Object.keys(options).map((key) => ({ key, label: key })), workflow: { otpEnabled: true, registrationOpen: true, minimumAgeYears: 0 } }; }
   @Get('public/locations/districts') async districts() { return { items: await this.prisma.district.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true, code: true } }) }; }
@@ -285,15 +298,20 @@ export class MemberAppController {
   @Post('registrations/family-lookup') async familyLookup(@Headers() h: ReqHeaders, @Body() b: Record<string, unknown>) { await this.account(h); const f = await this.prisma.family.findUnique({ where: { familyCode: str(b.familyCode) ?? '' }, include: { district: true, taluk: true, village: true, members: { where: { status: { not: 'REJECTED' } }, select: { fullName: true, isHead: true } } } }); if (!f) throw notFound('Family'); return { familyCode: f.familyCode, district: f.district.name, taluk: f.taluk.name, village: f.village?.name ?? null, headName: f.members.find((m) => m.isHead)?.fullName ?? null, memberCount: f.members.length }; }
 
   @Post('member/registrations') async submit(@Headers() h: ReqHeaders, @Body() b: Record<string, unknown>) {
-    const a = await this.account(h); const m = json(b.member); const fam = json(b.family); let familyId = str(b.familyCode) ? (await this.prisma.family.findUnique({ where: { familyCode: str(b.familyCode)! } }))?.id : null;
+    const a = await this.account(h); const m = json(b.member); const fam = json(b.family);
+    const aadhaar = requiredAadhaar(m.aadhaar);
+    // Same rule as admin registrations: one live (non-rejected) record per Aadhaar.
+    if (await this.prisma.member.findFirst({ where: { aadhaarHash: aadhaarHash(aadhaar), status: { not: 'REJECTED' } }, select: { id: true } }))
+      throw conflict('A person with this Aadhaar number is already registered.', { fields: { 'member.aadhaar': 'This Aadhaar number is already registered' } });
+    let familyId = str(b.familyCode) ? (await this.prisma.family.findUnique({ where: { familyCode: str(b.familyCode)! } }))?.id : null;
     if (familyId == null) { const districtId = str(fam.districtId); const talukId = str(fam.talukId); if (!districtId || !talukId) throw new ApiError(422, 'VALIDATION_FAILED', 'Choose the present district and taluk.'); const f = await this.prisma.family.create({ data: { districtId, talukId, gramPanchayatId: str(fam.gramPanchayatId), villageId: str(fam.villageId), familyCode: null, createdById: a.id } }); familyId = f.id; }
     const family = await this.prisma.family.findUniqueOrThrow({ where: { id: familyId } }); const appNo = `APP-${Date.now()}-${Math.floor(Math.random() * 1000)}`; const memberCode = `APP-${appNo.slice(-8)}`;
-    const nativeDistrictId = str(m.nativeDistrictId) ?? family.districtId; const nativeTalukId = str(m.nativeTalukId) ?? family.talukId; const member = await this.prisma.member.create({ data: { applicationNo: appNo, memberCode, familyId: family.id, memberNumber: family.nextMemberNumber, isHead: !str(b.familyCode), relationshipId: str(m.relationshipId), fullName: str(m.fullName) ?? a.displayName, fatherOrHusbandName: str(m.fatherOrGuardianName) ?? 'Not provided', mobile: mobile(m.mobile) || a.mobile, genderId: str(m.genderId) ?? (await this.prisma.masterOption.findFirst({ where: { categoryKey: 'GENDER', isActive: true } }))!.id, casteId: str(m.casteCategoryId), nativeDistrictId, nativeTalukId, nativeGramPanchayatId: str(m.nativeGramPanchayatId), nativeVillageId: str(m.nativeVillageId), presentDistrictId: family.districtId, presentTalukId: family.talukId, presentGramPanchayatId: family.gramPanchayatId, presentVillageId: family.villageId, dateOfBirth: date(m.dateOfBirth) ?? new Date('1900-01-01'), gotraBedagu: str(m.gotraBedagu), educationId: str(m.educationId), occupationId: str(m.occupationId), maritalStatusId: str(m.maritalStatusId), dateOfMarriage: date(m.dateOfMarriage), agricultureLand: m.agricultureLand === true, ownSite: m.ownSite === true, ownBuilding: m.ownBuilding === true, rdNumber: str(m.rdNumber), postalAddress: str(m.postalAddress), remarks: str(m.remarks), channel: 'APP', status: 'PENDING', createdById: a.id } });
+    const nativeDistrictId = str(m.nativeDistrictId) ?? family.districtId; const nativeTalukId = str(m.nativeTalukId) ?? family.talukId; const member = await this.prisma.member.create({ data: { applicationNo: appNo, memberCode, familyId: family.id, memberNumber: family.nextMemberNumber, isHead: !str(b.familyCode), relationshipId: str(m.relationshipId), fullName: str(m.fullName) ?? a.displayName, fatherOrHusbandName: str(m.fatherOrGuardianName) ?? 'Not provided', mobile: mobile(m.mobile) || a.mobile, ...aadhaarFields(aadhaar), genderId: str(m.genderId) ?? (await this.prisma.masterOption.findFirst({ where: { categoryKey: 'GENDER', isActive: true } }))!.id, casteId: str(m.casteCategoryId), nativeDistrictId, nativeTalukId, nativeGramPanchayatId: str(m.nativeGramPanchayatId), nativeVillageId: str(m.nativeVillageId), presentDistrictId: family.districtId, presentTalukId: family.talukId, presentGramPanchayatId: family.gramPanchayatId, presentVillageId: family.villageId, dateOfBirth: date(m.dateOfBirth) ?? new Date('1900-01-01'), gotraBedagu: str(m.gotraBedagu), educationId: str(m.educationId), occupationId: str(m.occupationId), maritalStatusId: str(m.maritalStatusId), dateOfMarriage: date(m.dateOfMarriage), agricultureLand: m.agricultureLand === true, ownSite: m.ownSite === true, ownBuilding: m.ownBuilding === true, rdNumber: str(m.rdNumber), postalAddress: str(m.postalAddress), remarks: str(m.remarks), channel: 'APP', status: 'PENDING', createdById: a.id } });
     await this.prisma.family.update({ where: { id: family.id }, data: { nextMemberNumber: { increment: 1 } } }); const regNo = `REG-${new Date().getFullYear()}-${member.serialNo.toString().padStart(6, '0')}`; const r = await this.prisma.appRegistration.create({ data: { regNo, memberId: member.id, accountId: a.id } }); return { registrationId: r.id, regNo, memberCode: member.memberCode ?? appNo, familyCode: family.familyCode ?? family.id };
   }
 
   @Get('me/registrations') async mine(@Headers() h: ReqHeaders) { const a = await this.account(h); const rows = await this.prisma.appRegistration.findMany({ where: { accountId: a.id }, include: { member: true }, orderBy: { submittedAt: 'desc' } }); return { items: rows.map((r) => ({ id: r.id, regNo: r.regNo, status: appStatus(r.member.status, r.status), memberName: r.member.fullName, memberCode: r.member.memberCode, submittedAt: r.submittedAt, correctionReason: r.correctionReason, rejectionReason: r.rejectionReason })) }; }
-  @Get('me/registrations/:id') async detail(@Headers() h: ReqHeaders, @Param('id') id: string) { const a = await this.account(h); const r = await this.prisma.appRegistration.findFirst({ where: { id, accountId: a.id }, include: { member: true } }); if (!r) throw notFound('Registration'); return { ...r, status: appStatus(r.member.status, r.status), member: r.member }; }
+  @Get('me/registrations/:id') async detail(@Headers() h: ReqHeaders, @Param('id') id: string) { const a = await this.account(h); const r = await this.prisma.appRegistration.findFirst({ where: { id, accountId: a.id }, include: { member: true } }); if (!r) throw notFound('Registration'); const { aadhaarHash: _hash, aadhaarEncrypted: _enc, aadhaarLast4, ...member } = r.member; void _hash; void _enc; return { ...r, status: appStatus(r.member.status, r.status), member: { ...member, aadhaar: maskAadhaar(aadhaarLast4) } }; }
   @Get('me/drafts') async drafts(@Headers() h: ReqHeaders) { const a = await this.account(h); return { items: await this.prisma.appDraft.findMany({ where: { accountId: a.id }, orderBy: { updatedAt: 'desc' } }) }; }
   @Post('me/drafts') async draft(@Headers() h: ReqHeaders, @Body() b: Record<string, unknown>) { const a = await this.account(h); return this.prisma.appDraft.create({ data: { accountId: a.id, mode: str(b.mode) ?? 'NEW_FAMILY', familyCode: str(b.familyCode), step: Number(b.step ?? 0), data: json(b.data) as Prisma.InputJsonValue } }); }
   @Put('me/drafts/:id') async updateDraft(@Headers() h: ReqHeaders, @Param('id') id: string, @Body() b: Record<string, unknown>) { const a = await this.account(h); return this.prisma.appDraft.update({ where: { id, accountId: a.id }, data: { mode: str(b.mode) ?? 'NEW_FAMILY', familyCode: str(b.familyCode), step: Number(b.step ?? 0), data: json(b.data) as Prisma.InputJsonValue } }); }

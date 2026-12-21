@@ -109,7 +109,24 @@ class RegistrationConfig {
       fields[key]?.required ?? fallback;
 
   /// Options of list [category].
-  List<Option> list(String category) => options[category] ?? const <Option>[];
+  ///
+  /// The key is matched exactly first, then loosely (`caste`, `Caste`,
+  /// `CASTE_CATEGORY` all answer `CASTE`), so a differently named list on the
+  /// server still fills its dropdown.
+  List<Option> list(String category) {
+    final List<Option>? exact = options[category];
+    if (exact != null) return exact;
+    String norm(String s) =>
+        s.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    final String wanted = norm(category);
+    for (final MapEntry<String, List<Option>> e in options.entries) {
+      final String key = norm(e.key);
+      if (key == wanted || key.startsWith(wanted) || wanted.startsWith(key)) {
+        return e.value;
+      }
+    }
+    return const <Option>[];
+  }
 }
 
 /// A district, taluk, gram panchayat or village.

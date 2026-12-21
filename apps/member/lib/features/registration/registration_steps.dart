@@ -26,6 +26,7 @@ class StepContext {
     required this.accountName,
     required this.resubmit,
     required this.update,
+    this.refreshConfig,
   });
 
   final BuildContext context;
@@ -54,6 +55,11 @@ class StepContext {
   /// Editing a registration sent back for correction: family and present
   /// place cannot change.
   final bool resubmit;
+
+  /// Loads the lists again from the server (used when a dropdown has no
+  /// choices, e.g. the list was added in the admin panel after the app
+  /// cached it).
+  final Future<RegistrationConfig> Function()? refreshConfig;
 
   /// Applies a change and rebuilds; [clear] removes that field's server error.
   final void Function(VoidCallback change, [List<String> clear]) update;
@@ -124,7 +130,13 @@ Widget _optionPicker(
     icon: icon,
     value: c.option(category, value),
     required: c.needs(key, fallback: fallbackRequired),
-    load: () async => c.config.list(category),
+    load: () async {
+      final List<Option> cached = c.config.list(category);
+      if (cached.isNotEmpty || c.refreshConfig == null) return cached;
+      // Nothing cached for this list: ask the server again before showing
+      // an empty dropdown.
+      return (await c.refreshConfig!()).list(category);
+    },
     itemLabel: (Option o) => t(c.context, o.label),
     isSame: (Option a, Option b) => a.id == b.id,
     serverError: c.errors[key],
@@ -442,11 +454,13 @@ final List<WizardStep> wizardSteps = <WizardStep>[
           ),
           fieldGap,
         ],
-        if (c.shows('aadhaar')) ...<Widget>[
+        // Aadhaar is mandatory for every new registration from the app.
+        // (Corrections keep the number already on record.)
+        ...<Widget>[
           BoundTextField(
             key: const ValueKey<String>('field-aadhaar'),
             label: 'Aadhaar Number',
-            required: c.needs('aadhaar'),
+            required: !c.resubmit,
             initial: f.aadhaar,
             hint: 'Enter 12-digit Aadhaar number',
             icon: Icons.credit_card_outlined,
@@ -455,7 +469,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(12),
             ],
-            validator: (String? v) => c.needs('aadhaar') && (v ?? '').isEmpty
+            validator: (String? v) => !c.resubmit && (v ?? '').isEmpty
                 ? t(c.context, 'Enter the Aadhaar number')
                 : tMaybe(c.context, Validators.aadhaar(v)),
             serverError: c.errors['aadhaar'],
@@ -468,7 +482,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               t(
                 c.context,
                 c.config.fields['aadhaar']?.helpText ??
-                    'Used only to prevent duplicate registration. Only the last four digits are kept.',
+                    'Required. Stored encrypted and used to prevent duplicate registrations; only authorised staff can see the full number.',
               ),
               style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),

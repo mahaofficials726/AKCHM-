@@ -42,7 +42,7 @@ function MemberDetail() {
     <>
       <PageHeader
         title={m.fullName}
-        crumbs={[{ label: "Member Management", href: "/members" }, { label: m.memberCode ?? m.applicationNo }]}
+        crumbs={[{ label: "Person Management", href: "/members" }, { label: m.memberCode ?? m.applicationNo }]}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <IdBadge value={m.memberCode} placeholder={m.applicationNo} />
@@ -51,19 +51,19 @@ function MemberDetail() {
         }
         actions={
           <>
-            <Button icon={<Printer className="size-4" />} onClick={() => openPdf(`/members/${m.id}/print`).catch((e) => toast(errMsg(e), "error"))}>Print member information</Button>
+            <Button icon={<Printer className="size-4" />} onClick={() => openPdf(`/members/${m.id}/print`).catch((e) => toast(errMsg(e), "error"))}>Print person information</Button>
             {can("members.archive") && (m.archivedAt
               ? <Button icon={<ArchiveRestore className="size-4" />} onClick={() => setDialog("unarchive")}>Unarchive</Button>
               : <Button variant="danger-outline" icon={<Archive className="size-4" />} onClick={() => setDialog("archive")}>Archive</Button>)}
             {can("members.update") && m.status === "APPROVED" && (
               <Button onClick={() => setDialog("status")}>{nextStatus === "INACTIVE" ? "Mark inactive" : "Mark active"}</Button>
             )}
-            {can("members.update") && <Link href={`/members/${m.id}/edit`} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-2"><Pencil className="size-4" /> Edit member</Link>}
+            {can("members.update") && <Link href={`/members/${m.id}/edit`} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-2"><Pencil className="size-4" /> Edit person</Link>}
           </>
         }
       />
       <div className="mb-4">
-        <Tabs label="Member sections" value={tab} onChange={setTab} tabs={[{ value: "profile", label: "Profile" }, { value: "family", label: "Family" }, { value: "history", label: "History" }]} />
+        <Tabs label="Person sections" value={tab} onChange={setTab} tabs={[{ value: "profile", label: "Profile" }, { value: "family", label: "Family" }, { value: "history", label: "History" }]} />
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0">
@@ -86,7 +86,7 @@ function MemberDetail() {
             </Card>
           )}
           {tab === "history" && (
-            <Card title="Member history">
+            <Card title="Person history">
               {hist.error ? <ErrorState error={hist.error} onRetry={hist.reload} /> : hist.loading || !hist.data ? <Skeleton className="h-40 w-full" /> : <HistoryList rows={hist.data} />}
             </Card>
           )}
@@ -114,13 +114,13 @@ function MemberDetail() {
         onClose={() => setDialog(null)}
         danger
         title={`Archive ${m.fullName}?`}
-        body="Archived members are hidden from lists and reports unless a filter includes them. The Member ID is kept and the record can be unarchived."
+        body="Archived people are hidden from lists and reports unless a filter includes them. The Person ID is kept and the record can be unarchived."
         reason
         reasonLabel="Reason for archiving"
-        confirmLabel="Archive member"
+        confirmLabel="Archive person"
         onConfirm={async (reason) => {
           await api(`/members/${m.id}/archive`, { body: { reason: reason || undefined } });
-          toast("Member archived");
+          toast("Person archived");
           reload();
         }}
       />
@@ -128,11 +128,11 @@ function MemberDetail() {
         open={dialog === "unarchive"}
         onClose={() => setDialog(null)}
         title={`Unarchive ${m.fullName}?`}
-        body="The member will appear in lists and reports again."
-        confirmLabel="Unarchive member"
+        body="The person will appear in lists and reports again."
+        confirmLabel="Unarchive person"
         onConfirm={async () => {
           await api(`/members/${m.id}/unarchive`, { body: {} });
-          toast("Member unarchived");
+          toast("Person unarchived");
           reload();
         }}
       />
@@ -140,13 +140,13 @@ function MemberDetail() {
         open={dialog === "status"}
         onClose={() => setDialog(null)}
         title={nextStatus === "INACTIVE" ? `Mark ${m.fullName} inactive?` : `Mark ${m.fullName} active?`}
-        body={nextStatus === "INACTIVE" ? "Inactive members keep their Member ID but are no longer counted as authorized." : "The member becomes authorized again."}
+        body={nextStatus === "INACTIVE" ? "Inactive people keep their Person ID but are no longer counted as authorized." : "The person becomes authorized again."}
         reason
         reasonLabel="Reason"
         confirmLabel={nextStatus === "INACTIVE" ? "Mark inactive" : "Mark active"}
         onConfirm={async (reason) => {
           await api(`/members/${m.id}/authorized-status`, { method: "PATCH", body: { authorizedStatus: nextStatus, reason: reason || undefined } });
-          toast(nextStatus === "INACTIVE" ? "Member marked inactive" : "Member marked active");
+          toast(nextStatus === "INACTIVE" ? "Person marked inactive" : "Person marked active");
           reload();
         }}
       />

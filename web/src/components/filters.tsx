@@ -155,7 +155,7 @@ export function MemberFilterFields({
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <h3 className="eyebrow sm:col-span-2">Identity</h3>
           <Input label="Sl No." inputMode="numeric" value={f.serialNo ?? ""} onChange={(e) => set({ serialNo: e.target.value.replace(/\D/g, "") })} />
-          <Input label="Member ID" value={f.memberCode ?? ""} onChange={(e) => set({ memberCode: e.target.value })} />
+          <Input label="Person ID" value={f.memberCode ?? ""} onChange={(e) => set({ memberCode: e.target.value })} />
           <Input label="Family ID" value={f.familyCode ?? ""} onChange={(e) => set({ familyCode: e.target.value })} />
           <Input label="Application number" value={f.applicationNo ?? ""} onChange={(e) => set({ applicationNo: e.target.value })} />
           <Input label="Full name" value={f.fullName ?? ""} onChange={(e) => set({ fullName: e.target.value })} />
@@ -213,11 +213,13 @@ export function MemberFilterFields({
 
 /* ---------- Filter bar ---------- */
 export function FilterBar({
-  q, onQ, placeholder = "Search", filters, onFilters, panel, actions, chipLabels = {}, ignore = [],
+  q, onQ, placeholder = "Search", filters, onFilters, panel, actions, chipLabels = {}, ignore = [], chipValue,
 }: {
   q: string; onQ: (v: string) => void; placeholder?: string; filters: Filters; onFilters: (f: Filters) => void;
   panel?: (draft: Filters, setDraft: (patch: Filters) => void) => React.ReactNode; actions?: React.ReactNode;
   chipLabels?: Record<string, string>; ignore?: string[];
+  /** Readable text for a filter value (e.g. an option id → its label); undefined falls back to the default. */
+  chipValue?: (key: string, value: string) => string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Filters>(filters);
@@ -247,7 +249,7 @@ export function FilterBar({
           {active.map(([k, v]) => (
             <span key={k} className="inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pr-1 pl-2.5 text-xs">
               <span className="text-muted">{chipLabels[k] ?? humanKey(k)}:</span>
-              <span className="max-w-40 truncate font-medium">{v.includes(",") ? `${v.split(",").length} selected` : v.length > 20 && /^c[a-z0-9]{20,}$/.test(v) ? "selected" : v}</span>
+              <span className="max-w-48 truncate font-medium" title={chipValue?.(k, v)}>{chipValue?.(k, v) ?? (v.includes(",") ? `${v.split(",").length} selected` : v.length > 20 && /^c[a-z0-9]{20,}$/.test(v) ? "selected" : v)}</span>
               <button aria-label={`Remove ${chipLabels[k] ?? humanKey(k)} filter`} className="rounded-full p-0.5 text-muted hover:text-ink" onClick={() => onFilters({ ...filters, [k]: "" })}>
                 <X className="size-3" />
               </button>

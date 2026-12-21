@@ -63,7 +63,7 @@ function EditMember() {
     setBusy(true);
     try {
       await api(`/members/${m.id}`, { method: "PATCH", body: patch });
-      toast("Member details saved");
+      toast("Person details saved");
       router.push(`/members/${m.id}`);
     } catch (er) {
       if (er instanceof ApiError && Object.keys(er.fields).length) {
@@ -79,8 +79,8 @@ function EditMember() {
     <>
       <PageHeader
         title={`Edit ${m.fullName}`}
-        crumbs={[{ label: "Member Management", href: "/members" }, { label: m.memberCode ?? m.applicationNo, href: `/members/${m.id}` }, { label: "Edit" }]}
-        subtitle="All 22 registration fields. Sl No. and Member ID are assigned by the system and do not change. Changing the present place does not change an issued Member ID."
+        crumbs={[{ label: "Person Management", href: "/members" }, { label: m.memberCode ?? m.applicationNo, href: `/members/${m.id}` }, { label: "Edit" }]}
+        subtitle="All 22 registration fields. Sl No. and Person ID are assigned by the system and do not change. Changing the present place does not change an issued Person ID."
       />
       <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Card>

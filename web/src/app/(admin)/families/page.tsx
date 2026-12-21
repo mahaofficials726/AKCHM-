@@ -36,7 +36,7 @@ function Families() {
     <>
       <PageHeader
         title="Family Management"
-        subtitle={data ? `${data.total.toLocaleString("en-IN")} families match` : "Families and their members"}
+        subtitle={data ? `${data.total.toLocaleString("en-IN")} families match` : "Families and their people"}
         crumbs={[{ label: "Family Management" }]}
         actions={can("families.export") && (
           <ExportMenu
@@ -45,8 +45,8 @@ function Families() {
             items={[
               { label: "Filtered families to Excel", run: () => download("/families/export", { query: ex("xlsx", "families"), fallbackName: "families.xlsx" }) },
               { label: "Filtered families to CSV", run: () => download("/families/export", { query: ex("csv", "families"), fallbackName: "families.csv" }) },
-              { label: "All members of these families to Excel", run: () => download("/families/export", { query: ex("xlsx", "members"), fallbackName: "family-members.xlsx" }) },
-              { label: "All members of these families to CSV", run: () => download("/families/export", { query: ex("csv", "members"), fallbackName: "family-members.csv" }) },
+              { label: "All people of these families to Excel", run: () => download("/families/export", { query: ex("xlsx", "members"), fallbackName: "family-members.xlsx" }) },
+              { label: "All people of these families to CSV", run: () => download("/families/export", { query: ex("csv", "members"), fallbackName: "family-members.csv" }) },
               { label: "Filtered families to PDF", run: () => download("/families/export", { query: ex("pdf", "families"), fallbackName: "families.pdf" }) },
             ]}
           />
@@ -56,11 +56,11 @@ function Families() {
         <FilterBar
           q={ls.q}
           onQ={ls.setQ}
-          placeholder="Search Family ID, head, any member name, mobile or Member ID"
+          placeholder="Search Family ID, head, any person name, mobile or Person ID"
           filters={ls.filters}
           onFilters={ls.setFilters}
           actions={<div className="w-44"><Select aria-label="Family status" placeholder="Any family status" value={ls.filters.familyStatus ?? ""} onChange={(e) => ls.setFilters({ ...ls.filters, familyStatus: e.target.value })} options={STATUS} /></div>}
-          chipLabels={{ familyStatus: "Family status", memberStatus: "Member registration status" }}
+          chipLabels={{ familyStatus: "Family status", memberStatus: "Person registration status" }}
           panel={(d, set) => <FamilyFilters d={d} set={set} sensitive={can("families.viewSensitive")} />}
         />
       </div>
@@ -83,7 +83,7 @@ function Families() {
           { key: "familyCode", header: "Family ID", sortable: true, cell: (f) => <IdBadge value={f.familyCode} /> },
           { key: "familySerial", header: "Family serial", sortable: true, align: "right", cell: (f) => (f.familySerial != null ? String(f.familySerial).padStart(4, "0") : "—") },
           { key: "head", header: "Family head", cell: (f) => <Link href={`/families/${f.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:underline">{f.head?.fullName ?? "—"}</Link> },
-          { key: "memberCount", header: "Total members", sortable: true, align: "right", cell: (f) => f.memberCount },
+          { key: "memberCount", header: "Total people", sortable: true, align: "right", cell: (f) => f.memberCount },
           { key: "district", header: "District", cell: (f) => f.district?.name ?? "—" },
           { key: "taluk", header: "Taluk", cell: (f) => f.taluk?.name ?? "—" },
           { key: "gp", header: "Gram panchayat", cell: (f) => f.gramPanchayat?.name ?? "—" },
@@ -103,11 +103,11 @@ function FamilyFilters({ d, set, sensitive }: { d: Filters; set: (p: Filters) =>
         <h3 className="eyebrow sm:col-span-2">Family</h3>
         <Input label="Family serial number" inputMode="numeric" value={d.familySerial ?? ""} onChange={(e) => set({ familySerial: e.target.value.replace(/\D/g, "") })} />
         <div className="grid grid-cols-2 gap-2">
-          <Input label="Members from" type="number" min={1} value={d.memberCountMin ?? ""} onChange={(e) => set({ memberCountMin: e.target.value })} />
-          <Input label="Members to" type="number" min={1} value={d.memberCountMax ?? ""} onChange={(e) => set({ memberCountMax: e.target.value })} />
+          <Input label="People from" type="number" min={1} value={d.memberCountMin ?? ""} onChange={(e) => set({ memberCountMin: e.target.value })} />
+          <Input label="People to" type="number" min={1} value={d.memberCountMax ?? ""} onChange={(e) => set({ memberCountMax: e.target.value })} />
         </div>
       </section>
-      <p className="-mb-2 text-xs text-muted">Member filters match a family when any of its members matches.</p>
+      <p className="-mb-2 text-xs text-muted">Person filters match a family when any of its people matches.</p>
       <MemberFilterFields f={d} set={set} groups={["identity", "personal", "location", "property", "registration", ...(sensitive ? (["sensitive"] as const) : [])]} statusOptions={MEMBER_STATUS} statusKey="memberStatus" />
     </div>
   );

@@ -30,6 +30,18 @@ FormFieldValidator<String> tValidator(
 }
 
 const Map<String, String> _kn = <String, String>{
+  'Register': 'ನೋಂದಣಿ',
+  'Updates': 'ಸುದ್ದಿಗಳು',
+  'Help': 'ಸಹಾಯ',
+  'Could not load': 'ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+  'Check your connection and try again.':
+      'ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'You are offline. Showing saved content.':
+      'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಉಳಿಸಿದ ವಿಷಯವನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+  'New announcements will appear here.': 'ಹೊಸ ಪ್ರಕಟಣೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+  'No services yet': 'ಇನ್ನೂ ಯಾವುದೇ ಸೇವೆಗಳಿಲ್ಲ',
+  'Services will appear here as soon as they are published.':
+      'ಸೇವೆಗಳು ಪ್ರಕಟವಾದ ತಕ್ಷಣ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
   'Home': 'ಮುಖಪುಟ',
   'Services': 'ಸೇವೆಗಳು',
   'Registrations': 'ನೋಂದಣಿಗಳು',
@@ -267,8 +279,12 @@ const Map<String, String> _kn = <String, String>{
   'Aadhaar Number': 'ಆಧಾರ್ ಸಂಖ್ಯೆ',
   'Enter 12-digit Aadhaar number': '12 ಅಂಕಿಯ ಆಧಾರ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
   'Enter the Aadhaar number': 'ಆಧಾರ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
-  'Used only to prevent duplicate registration. Only the last four digits are kept.':
-      'ನಕಲಿ ನೋಂದಣಿಯನ್ನು ತಡೆಯಲು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ಕೊನೆಯ ನಾಲ್ಕು ಅಂಕಿಗಳನ್ನು ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ.',
+  'Required. Stored encrypted and used to prevent duplicate registrations; only authorised staff can see the full number.':
+      'ಕಡ್ಡಾಯ. ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ ಸುರಕ್ಷಿತವಾಗಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ನಕಲಿ ನೋಂದಣಿಯನ್ನು ತಡೆಯಲು ಬಳಸಲಾಗುತ್ತದೆ; ಅಧಿಕೃತ ಸಿಬ್ಬಂದಿ ಮಾತ್ರ ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ನೋಡಬಹುದು.',
+  'This Aadhaar number is already registered':
+      'ಈ ಆಧಾರ್ ಸಂಖ್ಯೆ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲಾಗಿದೆ',
+  'A person with this Aadhaar number is already registered.':
+      'ಈ ಆಧಾರ್ ಸಂಖ್ಯೆಯ ವ್ಯಕ್ತಿ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲಾಗಿದ್ದಾರೆ.',
   'Postal Address': 'ಅಂಚೆ ವಿಳಾಸ',
   'Postal address': 'ಅಂಚೆ ವಿಳಾಸ',
   'House no., street, area, town': 'ಮನೆ ಸಂಖ್ಯೆ, ಬೀದಿ, ಪ್ರದೇಶ, ಪಟ್ಟಣ',

@@ -62,9 +62,9 @@ function Family() {
       />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0">
-          <h2 className="mb-3 font-display text-[17px] font-bold">Members ({f.members.length})</h2>
+          <h2 className="mb-3 font-display text-[17px] font-bold">People ({f.members.length})</h2>
           <DataTable
-            label="Family members"
+            label="People in the family"
             rowKey={(m) => m.id}
             rows={f.members}
             maxHeight="none"
@@ -72,7 +72,7 @@ function Family() {
               { key: "serialNo", header: "Sl no.", align: "right", cell: (m) => m.serialNo },
               { key: "name", header: "Name", cell: (m) => can("members.read") && m.status === "APPROVED" ? <Link href={`/members/${m.id}`} className="font-semibold hover:underline">{m.fullName}</Link> : <span className="font-semibold">{m.fullName}</span> },
               { key: "rel", header: "Relationship", cell: (m) => (m.isHead ? "Family head" : (m.relationship?.label ?? "—")) },
-              { key: "code", header: "Member ID", cell: (m) => <IdBadge value={m.memberCode} placeholder={m.applicationNo} /> },
+              { key: "code", header: "Person ID", cell: (m) => <IdBadge value={m.memberCode} placeholder={m.applicationNo} /> },
               { key: "gender", header: "Gender", cell: (m) => m.gender?.label ?? "—" },
               { key: "age", header: "Age", align: "right", cell: (m) => m.age ?? "—" },
               { key: "mobile", header: "Mobile", cell: (m) => <span className="num">{m.mobile ?? "—"}</span> },
@@ -90,8 +90,8 @@ function Family() {
           <Card title="Registration details">
             <DL cols={1} items={[
               ["Family serial number", f.familySerial != null ? String(f.familySerial).padStart(4, "0") : "Issued on first approval"],
-              ["Total members", f.memberCount ?? f.members.length],
-              ["Approved members", f.approvedCount],
+              ["Total people", f.memberCount ?? f.members.length],
+              ["Approved people", f.approvedCount],
               ["First submitted", fmtDateTime(f.registration?.firstSubmittedAt)],
               ["Approved", f.registration?.approvedAt ? fmtDate(f.registration.approvedAt) : "—"],
               ["Channel", statusLabel(f.registration?.channel)],

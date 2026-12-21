@@ -31,7 +31,7 @@ class FamilyLocationDto {
 
 export const FAMILY_COLS: Col[] = [
   { key: 'familyCode', label: 'Family ID', width: 16 }, { key: 'familySerial', label: 'Family serial', width: 9 }, { key: 'headName', label: 'Family head', width: 22 },
-  { key: 'headMobile', label: 'Head mobile', width: 12 }, { key: 'memberCount', label: 'Total members', width: 9 }, { key: 'district', label: 'District', width: 15 },
+  { key: 'headMobile', label: 'Head mobile', width: 12 }, { key: 'memberCount', label: 'Total people', width: 9 }, { key: 'district', label: 'District', width: 15 },
   { key: 'taluk', label: 'Taluk', width: 14 }, { key: 'gramPanchayat', label: 'Gram panchayat', width: 15 }, { key: 'village', label: 'Village', width: 15 }, { key: 'status', label: 'Status', width: 10 },
 ];
 export const familyRow = (f: FamilyView): Row => ({
@@ -66,8 +66,8 @@ export class FamiliesController {
       return this.exp.send(res, q.format, 'families', 'Families', `${fams.length} families · exported by ${u.name}`, FAMILY_COLS, fams.map((f) => familyRow(familyView(f))));
     }
     const members = await this.read.many({ familyId: { in: fams.map((f) => f.id) }, status: { not: 'REJECTED' } }, [{ familyId: 'asc' }, { serialNo: 'asc' }], include);
-    await this.audit.log(u.actor, 'families.export', 'Family', null, `Exported ${members.length} members of ${fams.length} families as ${q.format}${include ? ' (with Aadhaar)' : ''}`);
-    return this.exp.send(res, q.format, 'family-members', 'Family members', `${fams.length} families, ${members.length} members`, MEMBER_EXPORT_COLS, members.map((m) => flattenMember(m, include)));
+    await this.audit.log(u.actor, 'families.export', 'Family', null, `Exported ${members.length} people of ${fams.length} families as ${q.format}${include ? ' (with Aadhaar)' : ''}`);
+    return this.exp.send(res, q.format, 'family-members', 'Family people', `${fams.length} families, ${members.length} people`, MEMBER_EXPORT_COLS, members.map((m) => flattenMember(m, include)));
   }
 
   @Get(':id') @RequirePermission('families.read')
@@ -109,7 +109,7 @@ export class FamiliesController {
     const cols: Col[] = q.format === 'pdf'
       ? MEMBER_EXPORT_COLS.filter((c) => ['memberCode', 'fullName', 'relationship', 'mobile', 'gender', 'dateOfBirth', 'age', 'caste', 'education', 'occupation', 'maritalStatus', 'status', ...(include ? ['aadhaar'] : [])].includes(c.key))
       : MEMBER_EXPORT_COLS;
-    const sub = `Family ${v.familyCode ?? '(ID pending)'} · head ${v.head?.fullName ?? '—'} · ${v.memberCount} members · ${[v.village?.name, v.gramPanchayat?.name, v.taluk.name, v.district.name].filter(Boolean).join(', ')}`;
+    const sub = `Family ${v.familyCode ?? '(ID pending)'} · head ${v.head?.fullName ?? '—'} · ${v.memberCount} people · ${[v.village?.name, v.gramPanchayat?.name, v.taluk.name, v.district.name].filter(Boolean).join(', ')}`;
     return this.exp.send(res, q.format, `family-${v.familyCode ?? f.id}`, 'Family report', sub, cols, members.map((m) => flattenMember(m, include)));
   }
 }

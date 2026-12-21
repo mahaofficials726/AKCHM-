@@ -6,6 +6,7 @@
 import 'reflect-metadata';
 import { execSync } from 'node:child_process';
 import * as ExcelJS from 'exceljs';
+import { decrypt } from '../src/common/crypto';
 import { ageOn, ymd } from '../src/common/list';
 import { csvCell, guard } from '../src/modules/reports/report-export';
 import { MEMBER_FIELDS } from '../src/modules/reports/report-fields';
@@ -95,7 +96,7 @@ describe('Reports — metadata, templates, field options', () => {
     const m = (await c.http().get(`${API}/reports/metadata`).set(auth(tok)).expect(200)).body;
     const named = m.member.categories.filter((x: { key: string }) => 'ABCDEF'.includes(x.key)).flatMap((x: { fields: { label: string }[] }) => x.fields.map((f) => f.label));
     expect(named).toEqual([
-      'Automatic Serial Number', 'Full Name', "Father's or Husband's Name", 'Mobile Number', 'Aadhaar Number', 'Gender', 'Caste/Category', 'Date of Birth', 'Age', 'Member ID', 'Gotra / Bedagu',
+      'Automatic Serial Number', 'Full Name', "Father's or Husband's Name", 'Mobile Number', 'Aadhaar Number (masked)', 'Gender', 'Caste/Category', 'Date of Birth', 'Age', 'Person ID', 'Gotra / Bedagu',
       'Native District', 'Native Taluk', 'Native Gram Panchayat', 'Native Village', 'Present Residential District', 'Present Residential Taluk', 'Present Residential Gram Panchayat', 'Present Residential Village', 'Postal Address',
       'Educational Qualification', 'Occupation', 'Family ID', 'Family Serial Number', 'Marital Status', 'Date of Marriage', 'Family Relationship',
       'Agricultural Land Ownership', 'Own Site', 'Own Building', 'RD Number', 'Remarks', 'Registration Date', 'Registration Status',
@@ -107,12 +108,12 @@ describe('Reports — metadata, templates, field options', () => {
     expect(m.operators.bool.map((x: { key: string }) => x.key)).toEqual(['yes', 'no']);
     expect(m.member.sorts.filter((s: { primary: boolean }) => s.primary).map((s: { key: string }) => s.key)).toEqual(['serialNo', 'memberCode', 'fullName', 'age', 'gender', 'presentDistrict', 'presentTaluk', 'presentVillage', 'occupation', 'submittedAt']);
     expect(m.member.groupBy.filter((s: { primary: boolean }) => s.primary).map((s: { key: string }) => s.key)).toEqual(['presentDistrict', 'presentTaluk', 'presentGramPanchayat', 'presentVillage', 'gender', 'ageGroup', 'caste', 'occupation', 'education', 'maritalStatus', 'family']);
-    expect(m.family.categories[0].fields.slice(0, 10).map((f: { label: string }) => f.label)).toEqual(['Family ID', 'Family Serial Number', 'Family Head', 'Total Family Members', 'District', 'Taluk', 'Gram Panchayat', 'Village', 'Family Address', 'Registration Status']);
+    expect(m.family.categories[0].fields.slice(0, 10).map((f: { label: string }) => f.label)).toEqual(['Family ID', 'Family Serial Number', 'Family Head', 'Total People in Family', 'District', 'Taluk', 'Gram Panchayat', 'Village', 'Family Address', 'Registration Status']);
   });
 });
 
 describe('§13 Reports', () => {
-  it('1. member report', async () => {
+  it('1. person report', async () => {
     const r = await runAll({ entity: 'members', conditions: [SCOPE] });
     expect(r.total).toBe(tApproved.length);
     expect(r.columns.map((x) => x.key)).toEqual(['serialNo', 'memberCode', 'fullName', 'gender', 'age', 'presentDistrict', 'presentTaluk', 'presentVillage', 'status']);
@@ -175,7 +176,8 @@ describe('§13 Reports', () => {
       maritalStatus: 'Married', dateOfMarriage: '2000-05-21', relationship: 'Head of family', agricultureLand: 'Yes', ownSite: 'Yes', ownBuilding: 'Yes',
       rdNumber: 'RD-TEST-001', remarks: m.remarks, submittedAt: ymd(m.submittedAt), status: 'Approved',
     });
-    expect(row.aadhaar).toMatch(/^\d{12}$/);
+    // Reports only ever show the masked number.
+    expect(row.aadhaar).toBe(`XXXX XXXX ${m.aadhaarLast4}`);
   });
 
   it('5. text filters (equals, does not equal, contains, does not contain, starts with, ends with)', async () => {
@@ -339,7 +341,7 @@ describe('§13 Reports', () => {
     expect(r.total).toBe(tApproved.filter((m) => m.gender.code === 'FEMALE').length);
   });
 
-  it('16. reset all: an empty configuration is the default member report', async () => {
+  it('16. reset all: an empty configuration is the default person report', async () => {
     const r = await run({});
     expect(r.columns.map((x) => x.key)).toEqual(['serialNo', 'memberCode', 'fullName', 'gender', 'age', 'presentDistrict', 'presentTaluk', 'presentVillage', 'status']);
     expect(r.groups).toEqual([]);
@@ -376,7 +378,7 @@ describe('§13 Reports', () => {
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="member-report-\d{4}-\d{2}-\d{2}\.xlsx"/);
     expect(res.headers['x-report-total']).toBe(String(r.total));
     const wb = await readXlsx(res.body as Buffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Member report', 'Group totals', 'Report details']);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Person report', 'Group totals', 'Report details']);
     const rows = sheetRows(wb.worksheets[0]);
     expect(rows[0]).toEqual(r.columns.map((x) => x.label));
     expect(rows.length - 1).toBe(r.total);
@@ -412,7 +414,7 @@ describe('§13 Reports', () => {
     expect(csvCell(42, 'int')).toBe('42');
   });
 
-  it('21. exports contain the full matching dataset, never just the current page (members and the three family variants)', async () => {
+  it('21. exports contain the full matching dataset, never just the current page (people and the three family variants)', async () => {
     const r = await run({ page: 2, pageSize: 5 });
     const approved = all.filter((m) => m.status === 'APPROVED').length;
     expect(r.total).toBe(approved);
@@ -429,7 +431,7 @@ describe('§13 Reports', () => {
     expect(summary.length - 1).toBe(fams.length);
     expect(summary.slice(1)).toEqual(fr.items.map((it) => fr.columns.map((col) => asCsv(it[col.key]))));
     const mem = parseCsv((await csv({ entity: 'families', variant: 'members' })).body.toString('utf8').slice(1));
-    expect(mem[0]).toEqual(['Family ID', 'Family Serial Number', 'Member ID', 'Full Name', 'Family Relationship', 'Gender', 'Age', 'Mobile Number', 'Registration Status']);
+    expect(mem[0]).toEqual(['Family ID', 'Family Serial Number', 'Person ID', 'Full Name', 'Family Relationship', 'Gender', 'Age', 'Mobile Number', 'Registration Status']);
     expect(mem.length - 1).toBe(nMembers);
     const comp = await readXlsx((await xlsx({ entity: 'families', variant: 'complete' })).body);
     const cr = sheetRows(comp.worksheets[0]);
@@ -437,7 +439,7 @@ describe('§13 Reports', () => {
     expect(cr[0].slice(0, 10)).toEqual(fr.columns.map((x) => x.label));
   });
 
-  it('22. sensitive field access: Aadhaar only with reports.viewSensitive, never in ordinary exports, audited without values', async () => {
+  it('22. sensitive field access: masked Aadhaar only with reports.viewSensitive, never the full number, audited without values', async () => {
     const v = c.tokens.viewer;
     const vm = (await c.http().get(`${API}/reports/metadata`).set(auth(v)).expect(200)).body;
     expect(vm.member.categories.flatMap((x: { fields: { key: string }[] }) => x.fields.map((f) => f.key))).not.toContain('aadhaar');
@@ -445,8 +447,11 @@ describe('§13 Reports', () => {
     await run({ conditions: [{ field: 'aadhaar', op: 'eq', value: '234567890123' }] }, v, 403);
     const before = await c.prisma.auditLog.count({ where: { action: 'reports.viewSensitive' } });
     const withA = await run({ columns: ['serialNo', 'fullName', 'aadhaar'], conditions: [SCOPE, { field: 'fullName', op: 'eq', value: 'Ramesh Krishnappa' }] });
-    const number = String(withA.items[0].aadhaar);
+    const rec = await c.prisma.member.findFirstOrThrow({ where: { serialNo: Number(withA.items[0].serialNo) } });
+    const number = decrypt(rec.aadhaarEncrypted!)!;
     expect(number).toMatch(/^\d{12}$/);
+    // The report shows only the masked form, never the full number.
+    expect(withA.items[0].aadhaar).toBe(`XXXX XXXX ${number.slice(-4)}`);
     // filter by the exact number (hash lookup)
     const byA = await run({ columns: ['serialNo'], conditions: [{ field: 'aadhaar', op: 'eq', value: number }] });
     expect(byA.items.map((x) => x.serialNo)).toEqual([withA.items[0].serialNo]);
@@ -455,7 +460,8 @@ describe('§13 Reports', () => {
     expect(plain).not.toContain(number);
     expect(plain).not.toContain('Aadhaar');
     const sens = (await csv({ columns: ['serialNo', 'aadhaar'], conditions: [{ field: 'aadhaar', op: 'eq', value: number }] })).body.toString('utf8');
-    expect(sens).toContain(number);
+    expect(sens).toContain(`XXXX XXXX ${number.slice(-4)}`);
+    expect(sens).not.toContain(number);
     const logs = await c.prisma.auditLog.findMany({ where: { action: { in: ['reports.viewSensitive', 'reports.export'] } } });
     expect(logs.filter((l) => l.action === 'reports.viewSensitive').length).toBeGreaterThanOrEqual(before + 2);
     for (const l of logs) expect(JSON.stringify(l)).not.toContain(number);

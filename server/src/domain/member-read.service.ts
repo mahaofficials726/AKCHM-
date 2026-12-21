@@ -25,7 +25,7 @@ export class MemberReadService {
 
   async one(id: string, showSensitive: boolean, where: Prisma.MemberWhereInput = {}) {
     const r = await this.prisma.member.findFirst({ where: { id, ...where }, include: memberInclude });
-    if (!r) throw notFound('Member');
+    if (!r) throw notFound('Person');
     const admins = await adminNames(this.prisma, [r]);
     return memberView(r, { showSensitive, admins });
   }

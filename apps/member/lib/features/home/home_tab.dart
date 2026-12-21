@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
+import '../../shared/widgets/app_ui.dart';
 import '../../shared/widgets/form_widgets.dart';
+import '../../shared/widgets/state_views.dart';
+import 'announcement_carousel.dart';
 import 'home_shell.dart';
 
 /// A single hero slide returned by `/public/home`.
@@ -32,23 +35,54 @@ class HomeAnnouncement {
     required this.title,
     required this.body,
     this.imageUrl,
+    this.imageUrls = const <String>[],
+    this.eventDate,
+    this.location,
     this.pinned = false,
     this.publishedAt,
   });
 
-  factory HomeAnnouncement.fromJson(Map<String, dynamic> j) => HomeAnnouncement(
-    id: Json.string(j, 'id'),
-    title: Json.string(j, 'title'),
-    body: Json.string(j, 'body'),
-    imageUrl: reachableFileUrl(Json.stringOrNull(j, 'imageUrl')),
-    pinned: Json.boolean(j, 'pinned'),
-    publishedAt: Json.date(j, 'publishedAt'),
-  );
+  factory HomeAnnouncement.fromJson(Map<String, dynamic> j) {
+    // `imageUrls` holds up to three images; older servers send `imageUrl`.
+    final List<String> urls = <String>[
+      for (final Object? u
+          in j['imageUrls'] is List
+              ? j['imageUrls'] as List
+              : const <Object?>[])
+        if (u is String && u.isNotEmpty) ?reachableFileUrl(u),
+    ];
+    final String? single = reachableFileUrl(Json.stringOrNull(j, 'imageUrl'));
+    if (urls.isEmpty && single != null) urls.add(single);
+    return HomeAnnouncement(
+      id: Json.string(j, 'id'),
+      title: Json.string(j, 'title'),
+      body: Json.string(j, 'body'),
+      imageUrl: urls.isEmpty ? null : urls.first,
+      imageUrls: urls,
+      eventDate: Json.date(j, 'eventDate'),
+      location: (Json.stringOrNull(j, 'location') ?? '').trim().isEmpty
+          ? null
+          : Json.stringOrNull(j, 'location')!.trim(),
+      pinned: Json.boolean(j, 'pinned'),
+      publishedAt: Json.date(j, 'publishedAt'),
+    );
+  }
 
   final String id;
   final String title;
   final String body;
+
+  /// First image, shown as the thumbnail.
   final String? imageUrl;
+
+  /// Every image of the announcement (up to three).
+  final List<String> imageUrls;
+
+  /// Day of the event, when the admin set one.
+  final DateTime? eventDate;
+
+  /// Where it takes place, when the admin set it.
+  final String? location;
   final bool pinned;
   final DateTime? publishedAt;
 }
@@ -85,6 +119,7 @@ class HomeContent {
     this.missionTitle = 'Our Mission',
     this.missionBody = _missionText,
     this.missionImageUrl,
+    this.loadFailed = false,
   });
 
   factory HomeContent.fromJson(Map<String, dynamic> j) {
@@ -94,6 +129,8 @@ class HomeContent {
       'slides',
       (Map<String, dynamic> x) => HomeSlide.fromJson(x),
     );
+    final Map<String, dynamic> about =
+        Json.map(c, 'about') ?? <String, dynamic>{};
     final Map<String, dynamic> vision =
         Json.map(c, 'vision') ?? <String, dynamic>{};
     final Map<String, dynamic> mission =
@@ -110,8 +147,17 @@ class HomeContent {
         'announcements',
         (Map<String, dynamic> x) => HomeAnnouncement.fromJson(x),
       ),
-      aboutBody: text(c, 'aboutPreview', _aboutText),
-      aboutImageUrl: reachableFileUrl(Json.stringOrNull(c, 'aboutImageUrl')),
+      // The About block is read from every shape the CMS has used:
+      // `aboutPreview` / `aboutImageUrl`, or an `about` object.
+      aboutBody: text(
+        c,
+        'aboutPreview',
+        text(about, 'body', text(about, 'description', _aboutText)),
+      ),
+      aboutImageUrl: reachableFileUrl(
+        Json.stringOrNull(c, 'aboutImageUrl') ??
+            Json.stringOrNull(about, 'imageUrl'),
+      ),
       visionTitle: text(vision, 'title', 'Our Vision'),
       visionBody: text(vision, 'body', _visionText),
       visionImageUrl: reachableFileUrl(Json.stringOrNull(vision, 'imageUrl')),
@@ -134,6 +180,10 @@ class HomeContent {
   final String missionTitle;
   final String missionBody;
   final String? missionImageUrl;
+
+  /// True when the server could not be reached and the built-in text is
+  /// shown instead of the admin's content.
+  final bool loadFailed;
 }
 
 final FutureProvider<HomeContent> homeContentProvider =
@@ -143,7 +193,7 @@ final FutureProvider<HomeContent> homeContentProvider =
           await ref.read(apiClientProvider).getMap('/public/home', auth: false),
         );
       } on Object {
-        return const HomeContent(slides: fallbackSlides);
+        return const HomeContent(slides: fallbackSlides, loadFailed: true);
       }
     });
 
@@ -159,62 +209,24 @@ final FutureProvider<List<HomeAnnouncement>> allAnnouncementsProvider =
       );
     });
 
-// ───────────────────────────── Shared Tokens ─────────────────────────────
-
-const BorderRadius _cardRadius = BorderRadius.all(Radius.circular(18));
-
-const BoxDecoration _premiumCard = BoxDecoration(
-  color: Colors.white,
-  borderRadius: _cardRadius,
-  border: Border.fromBorderSide(
-    BorderSide(color: Color(0xFFE7C787), width: 1.1),
-  ),
-  boxShadow: <BoxShadow>[
-    BoxShadow(
-      color: Color(0x147E030D),
-      blurRadius: 12,
-      offset: Offset(0, 4),
-    ),
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 3,
-      offset: Offset(0, 1),
-    ),
-  ],
-);
-
-const TextStyle _sectionHeadingStyle = TextStyle(
-  fontFamilyFallback: Brand.serifFallback,
-  fontSize: 21,
-  fontWeight: FontWeight.w800,
-  color: Brand.maroon,
-  height: 1.2,
-);
-
-const TextStyle _cardBodyStyle = TextStyle(
-  fontSize: 14.5,
-  height: 1.5,
-  color: Brand.ink,
-);
-
 // ───────────────────────────── HomeTab ─────────────────────────────
 
-/// Home page preserving approved branding, in the exact required order:
-/// 1. Original Organization Header (in HomeShell)
-/// 2. Homepage Image Slider
-/// 3. About Us (separate heading above card)
-/// 4. Announcements (full-width card)
-/// 5. Our Vision (separate full-width card)
-/// 6. Our Mission (separate full-width card)
-/// 7. Bottom Navigation (in HomeShell)
+/// Home page, top to bottom:
+/// 1. Organization header (in HomeShell)
+/// 2. Image slider
+/// 3. Quick actions
+/// 4. About Us
+/// 5. Announcements
+/// 6. Our Vision
+/// 7. Our Mission
+/// 8. Bottom navigation (in HomeShell)
 class HomeTab extends ConsumerWidget {
   const HomeTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final HomeContent content =
-        ref.watch(homeContentProvider).valueOrNull ??
-        const HomeContent(slides: fallbackSlides);
+    final AsyncValue<HomeContent> async = ref.watch(homeContentProvider);
+    final HomeContent? content = async.valueOrNull;
     return RefreshIndicator(
       color: Brand.maroon,
       onRefresh: () async {
@@ -228,49 +240,17 @@ class HomeTab extends ConsumerWidget {
         ]);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+        padding: const EdgeInsets.fromLTRB(Ui.page, 8, Ui.page, 28),
         children: <Widget>[
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  // 2. Hero Slider
-                  _SlideStrip(slides: content.slides),
-                  const SizedBox(height: 18),
-
-                  // 3. About Us (separate heading above preserved card layout)
-                  _AboutSection(
-                    body: content.aboutBody,
-                    imageUrl: content.aboutImageUrl,
-                  ),
-                  const SizedBox(height: 18),
-
-                  // 4. Announcements (immediately below About Us)
-                  _AnnouncementsSection(items: content.announcements),
-                  const SizedBox(height: 18),
-
-                  // 5. Our Vision (separate full-width vertical card)
-                  _VisionMissionCard(
-                    title: content.visionTitle,
-                    body: content.visionBody,
-                    imageUrl: content.visionImageUrl,
-                    icon: Icons.visibility_rounded,
-                    illustrationKind: _IllustrationKind.vision,
-                  ),
-                  const SizedBox(height: 18),
-
-                  // 6. Our Mission (separate full-width vertical card)
-                  _VisionMissionCard(
-                    title: content.missionTitle,
-                    body: content.missionBody,
-                    imageUrl: content.missionImageUrl,
-                    icon: Icons.flag_rounded,
-                    illustrationKind: _IllustrationKind.mission,
-                  ),
-                ],
-              ),
+              child: content == null
+                  ? const _HomeSkeleton()
+                  : _HomeBody(
+                      content: content,
+                      onRetry: () => ref.invalidate(homeContentProvider),
+                    ),
             ),
           ),
         ],
@@ -279,7 +259,98 @@ class HomeTab extends ConsumerWidget {
   }
 }
 
-// ───────────────────────────── 2. Hero Slider ─────────────────────────────
+class _HomeBody extends StatelessWidget {
+  const _HomeBody({required this.content, required this.onRetry});
+
+  final HomeContent content;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    const Duration step = Duration(milliseconds: 60);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (content.loadFailed) ...<Widget>[
+          NoticeBar(
+            message: 'You are offline. Showing saved content.',
+            actionLabel: 'Retry',
+            onAction: onRetry,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Reveal(child: _SlideStrip(slides: content.slides)),
+        const SizedBox(height: Ui.section),
+        Reveal(
+          delay: step * 2,
+          child: _AboutSection(
+            body: content.aboutBody,
+            imageUrl: content.aboutImageUrl,
+          ),
+        ),
+        const SizedBox(height: Ui.section),
+        Reveal(
+          delay: step * 3,
+          child: _AnnouncementsSection(items: content.announcements),
+        ),
+        const SizedBox(height: Ui.section),
+        Reveal(
+          delay: step * 4,
+          child: _VisionMissionCard(
+            title: content.visionTitle,
+            body: content.visionBody,
+            imageUrl: content.visionImageUrl,
+            fallback: _VisionMissionCard.visionArt,
+          ),
+        ),
+        const SizedBox(height: Ui.section),
+        Reveal(
+          delay: step * 5,
+          child: _VisionMissionCard(
+            title: content.missionTitle,
+            body: content.missionBody,
+            imageUrl: content.missionImageUrl,
+            fallback: _VisionMissionCard.missionArt,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Placeholder layout while the first load is in progress.
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Skeleton(radius: Ui.radius),
+        ),
+        const SizedBox(height: Ui.section),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Skeleton(width: 140, height: 22),
+        ),
+        const SizedBox(height: Ui.headingGap),
+        const Skeleton(height: 132, radius: Ui.radius),
+        const SizedBox(height: Ui.section),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Skeleton(width: 170, height: 22),
+        ),
+        const SizedBox(height: Ui.headingGap),
+        const Skeleton(height: 210, radius: Ui.radius),
+      ],
+    );
+  }
+}
+
+// ───────────────────────────── 2. Image slider ─────────────────────────────
 
 class _SlideStrip extends StatefulWidget {
   const _SlideStrip({required this.slides});
@@ -345,12 +416,10 @@ class _SlideStripState extends State<_SlideStrip> {
   @override
   Widget build(BuildContext context) {
     final bool hasMultiple = widget.slides.length > 1;
-    // If any slide has an uploaded image with caption text, give the viewport
-    // a little extra height so the photo stays crisp and un-obscured.
+    // A slide with an uploaded photo and a caption needs a little more
+    // height, so the caption bar does not squeeze the photo.
     final bool anyCaptionedImage = widget.slides.any(
-      (HomeSlide s) =>
-          s.imageUrl != null &&
-          (s.title.trim().isNotEmpty || s.body.trim().isNotEmpty),
+      (HomeSlide s) => s.title.trim().isNotEmpty || s.body.trim().isNotEmpty,
     );
     return Column(
       children: <Widget>[
@@ -397,7 +466,7 @@ class _SlideStripState extends State<_SlideStrip> {
           ),
         ),
         if (hasMultiple) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _Dots(
             count: widget.slides.length,
             index: _index,
@@ -426,11 +495,10 @@ class _SliderArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xD9FFFFFF),
-      shape: const CircleBorder(
-        side: BorderSide(color: Color(0x99E7C787), width: 1),
-      ),
+      color: const Color(0xE6FFFFFF),
+      shape: const CircleBorder(),
       elevation: 2,
+      shadowColor: const Color(0x55000000),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
@@ -448,11 +516,7 @@ class _SliderArrow extends StatelessWidget {
 }
 
 class _Dots extends StatelessWidget {
-  const _Dots({
-    required this.count,
-    required this.index,
-    required this.onTap,
-  });
+  const _Dots({required this.count, required this.index, required this.onTap});
 
   final int count;
   final int index;
@@ -467,14 +531,15 @@ class _Dots extends StatelessWidget {
           onTap: () => onTap(i),
           behavior: HitTestBehavior.opaque,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 240),
-              width: i == index ? 22 : 8,
-              height: 8,
+              curve: Curves.easeOut,
+              width: i == index ? 22 : 7,
+              height: 7,
               decoration: BoxDecoration(
-                color: i == index ? Brand.maroon : const Color(0xFFE6C27D),
-                borderRadius: BorderRadius.circular(8),
+                color: i == index ? Brand.maroon : const Color(0xFFE6C89A),
+                borderRadius: BorderRadius.circular(7),
               ),
             ),
           ),
@@ -483,12 +548,11 @@ class _Dots extends StatelessWidget {
   );
 }
 
-/// Hero slide card.
+/// One slide.
 ///
-/// Uploaded images render at 100% original color and sharpness with NO faded
-/// dark overlay. When caption text accompanies an uploaded image, it sits in
-/// a clean bar below the photo. Fallback slides (no uploaded image) show the
-/// Vidhana Soudha artwork cleanly framed.
+/// Uploaded photos are shown in their original colours with no overlay; a
+/// caption, when present, sits in a bar below the photo. Slides without a
+/// photo show the title over the Vidhana Soudha artwork.
 class _SlideCard extends StatelessWidget {
   const _SlideCard({required this.slide});
 
@@ -496,171 +560,75 @@ class _SlideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasImage = slide.imageUrl != null;
     final bool hasTitle = slide.title.trim().isNotEmpty;
     final bool hasBody = slide.body.trim().isNotEmpty;
     final bool hasCaption = hasTitle || hasBody;
+    const Widget artwork = Image(
+      image: Brand.footer,
+      fit: BoxFit.cover,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.high,
+    );
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 1),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: _cardRadius,
-        border: Border.all(color: Brand.gold, width: 1.5),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x227E030D),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+        borderRadius: Ui.radius,
+        boxShadow: Ui.shadow,
+      ),
+      foregroundDecoration: const BoxDecoration(
+        borderRadius: Ui.radius,
+        border: Border.fromBorderSide(
+          BorderSide(color: Color(0x66F1AF35), width: 1.2),
+        ),
+      ),
+      // Every slide shows its picture in full colour (the admin's photo, else
+      // the Vidhana Soudha artwork) with no dark overlay; the caption sits in a
+      // clean bar below it.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: NetImage(url: slide.imageUrl, fallback: artwork),
           ),
+          if (hasCaption)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 11),
+              color: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (hasTitle)
+                    Text(
+                      t(context, slide.title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.heading.copyWith(fontSize: 15.5),
+                    ),
+                  if (hasBody) ...<Widget>[
+                    if (hasTitle) const SizedBox(height: 2),
+                    Text(
+                      t(context, slide.body),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.caption.copyWith(color: Brand.ink),
+                    ),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
-      child: hasImage
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(
-                  child: Image.network(
-                    slide.imageUrl!,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, _, _) => const Image(
-                      image: Brand.footer,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomCenter,
-                      filterQuality: FilterQuality.high,
-                    ),
-                  ),
-                ),
-                if (hasCaption)
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFFFBF4),
-                      border: Border(
-                        top: BorderSide(color: Color(0xFFE7C787), width: 1),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        if (hasTitle)
-                          Text(
-                            t(context, slide.title),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamilyFallback: Brand.serifFallback,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: Brand.maroon,
-                              height: 1.2,
-                            ),
-                          ),
-                        if (hasBody) ...<Widget>[
-                          if (hasTitle) const SizedBox(height: 2),
-                          Text(
-                            t(context, slide.body),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.3,
-                              color: Brand.ink,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-              ],
-            )
-          : Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
-                    ),
-                  ),
-                ),
-                const Image(
-                  image: Brand.footer,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomCenter,
-                  filterQuality: FilterQuality.high,
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: <Color>[
-                        Color(0xD94C0301),
-                        Color(0x734C0301),
-                        Color(0x004C0301),
-                      ],
-                      stops: <double>[0, 0.52, 1],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(48, 14, 48, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      if (hasTitle)
-                        Text(
-                          t(context, slide.title),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamilyFallback: Brand.serifFallback,
-                            fontSize: 20,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
-                            color: Brand.gold,
-                          ),
-                        ),
-                      if (hasTitle && hasBody)
-                        Container(
-                          width: 40,
-                          height: 2,
-                          margin: const EdgeInsets.symmetric(vertical: 7),
-                          color: Brand.gold,
-                        ),
-                      if (hasBody)
-                        Flexible(
-                          child: Text(
-                            t(context, slide.body),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.32,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
     );
   }
 }
 
-// ───────────────────────────── 3. About Us ─────────────────────────────
+// ───────────────────────────── 4. About Us ─────────────────────────────
 
-/// Preserves the approved About Us design: separate heading above the card,
-/// and image-beside-description layout inside the maroon/gold/cream card.
+/// Heading above a card with the admin's About image beside its text.
 class _AboutSection extends StatelessWidget {
   const _AboutSection({required this.body, required this.imageUrl});
 
@@ -669,30 +637,17 @@ class _AboutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const Widget artwork = Image(
+      image: Brand.footer,
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(t(context, 'About Us'), style: _sectionHeadingStyle),
-              const SizedBox(height: 4),
-              Container(
-                width: 44,
-                height: 2.5,
-                decoration: BoxDecoration(
-                  color: Brand.gold,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
+        const SectionHeader(title: 'About Us'),
+        AppCard(
           padding: const EdgeInsets.all(12),
-          decoration: _premiumCard,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -700,34 +655,22 @@ class _AboutSection extends StatelessWidget {
                 Expanded(
                   flex: 5,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 118),
+                    constraints: const BoxConstraints(minHeight: 124),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: imageUrl == null
-                          ? const Image(
-                              image: Brand.footer,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.high,
-                            )
-                          : Image.network(
-                              imageUrl!,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.high,
-                              errorBuilder: (_, _, _) => const Image(
-                                image: Brand.footer,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.high,
-                              ),
-                            ),
+                      borderRadius: Ui.radiusSmall,
+                      child: NetImage(url: imageUrl, fallback: artwork),
                     ),
                   ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   flex: 7,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(t(context, body), style: _cardBodyStyle),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(t(context, body), style: Ui.body),
+                    ),
                   ),
                 ),
               ],
@@ -739,218 +682,118 @@ class _AboutSection extends StatelessWidget {
   }
 }
 
-// ───────────────────────────── 4. Announcements ─────────────────────────────
+// ───────────────────────────── 5. Announcements ─────────────────────────────
+
+void _openAnnouncement(BuildContext context, HomeAnnouncement a) {
+  showDialog<void>(
+    context: context,
+    builder: (BuildContext c) => Dialog(
+      backgroundColor: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      shape: const RoundedRectangleBorder(borderRadius: Ui.radius),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (a.imageUrls.isNotEmpty) _Gallery(urls: a.imageUrls),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (a.pinned || a.publishedAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            if (a.pinned) const _PinnedBadge(),
+                            if (a.publishedAt != null)
+                              _DateLabel(date: a.publishedAt!),
+                          ],
+                        ),
+                      ),
+                    Text(a.title, style: Ui.heading.copyWith(height: 1.25)),
+                    const SizedBox(height: 10),
+                    Text(a.body, style: Ui.body),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(c),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Brand.maroon,
+                      minimumSize: const Size(72, 44),
+                    ),
+                    child: Text(
+                      t(context, 'Close'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void _openAllAnnouncements(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Brand.cream,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => _AllAnnouncementsSheet(
+      onOpenDetail: (HomeAnnouncement a) => _openAnnouncement(context, a),
+    ),
+  );
+}
 
 class _AnnouncementsSection extends StatelessWidget {
   const _AnnouncementsSection({required this.items});
 
   final List<HomeAnnouncement> items;
 
-  void _openDetail(BuildContext context, HomeAnnouncement a) {
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext c) => Dialog(
-        backgroundColor: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-        shape: const RoundedRectangleBorder(
-          borderRadius: _cardRadius,
-          side: BorderSide(color: Color(0xFFE7C787), width: 1.2),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (a.imageUrl != null)
-                  Image.network(
-                    a.imageUrl!,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      if (a.pinned || a.publishedAt != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: <Widget>[
-                              if (a.pinned) const _PinnedBadge(),
-                              if (a.publishedAt != null)
-                                _DateLabel(date: a.publishedAt!),
-                            ],
-                          ),
-                        ),
-                      Text(
-                        a.title,
-                        style: const TextStyle(
-                          fontFamilyFallback: Brand.serifFallback,
-                          fontSize: 19,
-                          height: 1.25,
-                          fontWeight: FontWeight.w800,
-                          color: Brand.maroon,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        a.body,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          height: 1.5,
-                          color: Brand.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(c),
-                      child: Text(
-                        t(context, 'Close'),
-                        style: const TextStyle(
-                          color: Brand.maroon,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _openAll(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Brand.cream,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (_) => _AllAnnouncementsSheet(
-        onOpenDetail: (HomeAnnouncement a) => _openDetail(context, a),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: _premiumCard,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // Clean maroon header bar
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
-            decoration: const BoxDecoration(
-              color: Brand.maroon,
-              border: Border(
-                bottom: BorderSide(color: Brand.gold, width: 1.8),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SectionHeader(
+          title: 'Announcements',
+          actionLabel: 'View All',
+          onAction: () => _openAllAnnouncements(context),
+        ),
+        if (items.isEmpty)
+          const AppCard(
+            padding: EdgeInsets.zero,
+            child: EmptyState(
+              icon: Icons.campaign_outlined,
+              title: 'No announcements yet.',
+              message: 'New announcements will appear here.',
             ),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.campaign_rounded,
-                  color: Brand.gold,
-                  size: 22,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    t(context, 'Announcements'),
-                    style: const TextStyle(
-                      fontFamilyFallback: Brand.serifFallback,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => _openAll(context),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Brand.gold,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        t(context, 'View All'),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(Icons.chevron_right_rounded, size: 18),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          )
+        else
+          AnnouncementCarousel(
+            items: items,
+            onOpen: (HomeAnnouncement a) => _openAnnouncement(context, a),
           ),
-
-          // Body
-          Container(
-            color: const Color(0xFFFFFDF9),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: items.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Text(
-                      t(context, 'No announcements yet.'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Brand.inkMuted,
-                      ),
-                    ),
-                  )
-                : Column(
-                    children: <Widget>[
-                      for (int i = 0; i < items.length; i++) ...<Widget>[
-                        if (i > 0)
-                          const Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: Color(0xFFF0E1C6),
-                          ),
-                        _AnnouncementTile(
-                          item: items[i],
-                          onTap: () => _openDetail(context, items[i]),
-                        ),
-                      ],
-                    ],
-                  ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -963,41 +806,36 @@ class _AnnouncementTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const Widget placeholder = ColoredBox(
+      color: Ui.tint,
+      child: Center(
+        child: Icon(Icons.campaign_outlined, color: Brand.maroon, size: 28),
+      ),
+    );
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.all(14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // Crisp thumbnail in original colors (zero faded overlay)
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 84,
-                height: 84,
-                color: const Color(0xFFF9ECDA),
-                child: item.imageUrl != null
-                    ? Image.network(
-                        item.imageUrl!,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.high,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(
-                            Icons.campaign_outlined,
-                            color: Brand.maroon,
-                            size: 30,
-                          ),
-                        ),
-                      )
-                    : const Center(
-                        child: Icon(
-                          Icons.campaign_outlined,
-                          color: Brand.maroon,
-                          size: 30,
-                        ),
+              borderRadius: Ui.radiusSmall,
+              child: SizedBox(
+                width: 76,
+                height: 76,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    NetImage(url: item.imageUrl, fallback: placeholder),
+                    if (item.imageUrls.length > 1)
+                      Positioned(
+                        right: 4,
+                        bottom: 4,
+                        child: _ImageCount(item.imageUrls.length),
                       ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1007,30 +845,25 @@ class _AnnouncementTile extends StatelessWidget {
                 children: <Widget>[
                   if (item.pinned)
                     const Padding(
-                      padding: EdgeInsets.only(bottom: 4),
+                      padding: EdgeInsets.only(bottom: 5),
                       child: _PinnedBadge(),
                     ),
                   Text(
                     item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                      color: Brand.maroon,
-                    ),
+                    style: Ui.title.copyWith(fontSize: 15.5),
                   ),
                   if (item.body.trim().isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
                       item.body,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: Ui.body.copyWith(
                         fontSize: 13.5,
-                        height: 1.38,
-                        color: Brand.ink,
+                        height: 1.4,
+                        color: Brand.inkMuted,
                       ),
                     ),
                   ],
@@ -1047,7 +880,7 @@ class _AnnouncementTile extends StatelessWidget {
                         '${t(context, 'View Details')} ›',
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: Brand.maroon,
                         ),
                       ),
@@ -1063,17 +896,132 @@ class _AnnouncementTile extends StatelessWidget {
   }
 }
 
+/// "3" with a photos icon: how many images an announcement has.
+class _ImageCount extends StatelessWidget {
+  const _ImageCount(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xB3000000),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(
+            Icons.photo_library_outlined,
+            size: 11,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            '$count',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The images of an announcement: swipe between them; dots show the place.
+class _Gallery extends StatefulWidget {
+  const _Gallery({required this.urls});
+
+  final List<String> urls;
+
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
+  final PageController _controller = PageController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const Widget broken = ColoredBox(
+      color: Ui.tint,
+      child: Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: Brand.inkMuted,
+          size: 30,
+        ),
+      ),
+    );
+    return AspectRatio(
+      aspectRatio: 4 / 3,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const ColoredBox(color: Ui.tint),
+          PageView.builder(
+            controller: _controller,
+            itemCount: widget.urls.length,
+            onPageChanged: (int i) => setState(() => _index = i),
+            // The whole picture is shown, never cropped.
+            itemBuilder: (_, int i) => NetImage(
+              url: widget.urls[i],
+              fit: BoxFit.contain,
+              fallback: broken,
+            ),
+          ),
+          if (widget.urls.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 8,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xCCFFFFFF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _Dots(
+                    count: widget.urls.length,
+                    index: _index,
+                    onTap: (int i) => _controller.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PinnedBadge extends StatelessWidget {
   const _PinnedBadge();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: Brand.creamSelected,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Brand.gold, width: 0.9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1110,14 +1058,7 @@ class _DateLabel extends StatelessWidget {
           color: Brand.inkMuted,
         ),
         const SizedBox(width: 4),
-        Text(
-          DateField.format(date.toLocal()),
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: Brand.inkMuted,
-          ),
-        ),
+        Text(DateField.format(date.toLocal()), style: Ui.caption),
       ],
     );
   }
@@ -1150,16 +1091,11 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 10, 10),
+            padding: const EdgeInsets.fromLTRB(20, 4, 8, 8),
             child: Row(
               children: <Widget>[
-                const Icon(Icons.campaign_rounded, color: Brand.maroon),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    t(context, 'Announcements'),
-                    style: _sectionHeadingStyle,
-                  ),
+                  child: Text(t(context, 'Announcements'), style: Ui.heading),
                 ),
                 IconButton(
                   tooltip: t(context, 'Close'),
@@ -1169,44 +1105,51 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE7C787)),
+          const Divider(height: 1, color: Ui.hairline),
           Expanded(
             child: list.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Brand.maroon),
+              skipLoadingOnRefresh: false,
+              loading: () => ListView(
+                controller: scroll,
+                padding: const EdgeInsets.all(Ui.page),
+                children: const <Widget>[
+                  Skeleton(height: 84, radius: Ui.radiusSmall),
+                  SizedBox(height: 12),
+                  Skeleton(height: 84, radius: Ui.radiusSmall),
+                  SizedBox(height: 12),
+                  Skeleton(height: 84, radius: Ui.radiusSmall),
+                ],
               ),
               error: (_, _) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(t(context, 'Something went wrong. Please try again.')),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Brand.maroon,
-                      ),
-                      onPressed: () => ref.invalidate(allAnnouncementsProvider),
-                      child: Text(t(context, 'Retry')),
-                    ),
-                  ],
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  child: ErrorState(
+                    onRetry: () => ref.invalidate(allAnnouncementsProvider),
+                  ),
                 ),
               ),
               data: (List<HomeAnnouncement> items) {
                 if (items.isEmpty) {
                   return Center(
-                    child: Text(
-                      t(context, 'No announcements yet.'),
-                      style: const TextStyle(color: Brand.inkMuted),
+                    child: SingleChildScrollView(
+                      controller: scroll,
+                      child: const EmptyState(
+                        icon: Icons.campaign_outlined,
+                        title: 'No announcements yet.',
+                        message: 'New announcements will appear here.',
+                      ),
                     ),
                   );
                 }
                 return ListView.separated(
                   controller: scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(2, 4, 2, 24),
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const Divider(
                     height: 1,
-                    color: Color(0xFFF0E1C6),
+                    indent: 14,
+                    endIndent: 14,
+                    color: Ui.hairline,
                   ),
                   itemBuilder: (_, int i) => _AnnouncementTile(
                     item: items[i],
@@ -1222,162 +1165,159 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
   }
 }
 
-// ───────────────────── 5 & 6. Our Vision / Our Mission ─────────────────────
+// ───────────────────── 6 & 7. Our Vision / Our Mission ─────────────────────
 
-enum _IllustrationKind { vision, mission }
-
-/// Separate full-width vertical card for Our Vision and Our Mission.
+/// Our Vision / Our Mission: the heading above the card; inside it a picture
+/// (the admin's image, else the organisation artwork) and the text under a
+/// gold ornament, on a soft cream card.
 class _VisionMissionCard extends StatelessWidget {
   const _VisionMissionCard({
     required this.title,
     required this.body,
     required this.imageUrl,
-    required this.icon,
-    required this.illustrationKind,
+    required this.fallback,
   });
 
   final String title;
   final String body;
   final String? imageUrl;
-  final IconData icon;
-  final _IllustrationKind illustrationKind;
+  final Widget fallback;
+
+  /// Default Vision picture: the Vidhana Soudha artwork.
+  static const Widget visionArt = DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
+      ),
+    ),
+    child: Image(
+      image: Brand.footer,
+      fit: BoxFit.cover,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.high,
+    ),
+  );
+
+  /// Default Mission picture: the organisation emblem on its own maroon.
+  static const Widget missionArt = ColoredBox(
+    color: Brand.logoBackground,
+    child: Padding(
+      padding: EdgeInsets.all(10),
+      child: Image(
+        image: Brand.logo,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: _premiumCard,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // Maroon header band with gold accent line
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Brand.maroon,
-              border: Border(
-                bottom: BorderSide(color: Brand.gold, width: 1.8),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SectionHeader(title: title),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: const BoxDecoration(
+            borderRadius: Ui.radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Colors.white, Color(0xFFFFF6E6)],
             ),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0x28F1AF35),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Brand.gold, width: 1),
-                  ),
-                  child: Icon(icon, color: Brand.gold, size: 19),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text(
-                    t(context, title),
-                    style: const TextStyle(
-                      fontFamilyFallback: Brand.serifFallback,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            border: Border.fromBorderSide(BorderSide(color: Color(0xFFEBCB8F))),
+            boxShadow: Ui.shadow,
           ),
-
-          // Warm cream / white full-width body
-          Container(
-            color: const Color(0xFFFFFDF9),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(t(context, body), style: _cardBodyStyle),
-                const SizedBox(height: 14),
-                if (imageUrl != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        imageUrl!,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.high,
-                        errorBuilder: (_, _, _) =>
-                            _SectionIllustration(kind: illustrationKind),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AspectRatio(
+                aspectRatio: 16 / 8,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    NetImage(url: imageUrl, fallback: fallback),
+                    // A thin gold line where the picture meets the text.
+                    const Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SizedBox(
+                        height: 3,
+                        width: double.infinity,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: <Color>[
+                                Color(0xFFC8902E),
+                                Brand.gold,
+                                Color(0xFFC8902E),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  )
-                else
-                  _SectionIllustration(kind: illustrationKind),
-              ],
-            ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  children: <Widget>[
+                    const _GoldOrnament(),
+                    const SizedBox(height: 12),
+                    Text(
+                      t(context, body),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamilyFallback: Brand.serifFallback,
+                        fontSize: 15.5,
+                        height: 1.6,
+                        fontStyle: FontStyle.italic,
+                        color: Brand.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// Distinct maroon/gold/cream supporting illustration shown when the admin
-/// has not uploaded a custom Vision or Mission image.
-class _SectionIllustration extends StatelessWidget {
-  const _SectionIllustration({required this.kind});
-
-  final _IllustrationKind kind;
+/// Gold line — diamond — gold line.
+class _GoldOrnament extends StatelessWidget {
+  const _GoldOrnament();
 
   @override
   Widget build(BuildContext context) {
-    final bool isVision = kind == _IllustrationKind.vision;
-    return Container(
-      height: 108,
-      decoration: BoxDecoration(
-        color: Brand.cream,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE7C787), width: 1),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          // Subtle concentric ring accents
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Brand.gold.withValues(alpha: 0.45),
-                width: 1.2,
-              ),
+    Widget line(List<Color> c) => Container(
+      width: 56,
+      height: 1.4,
+      decoration: BoxDecoration(gradient: LinearGradient(colors: c)),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        line(const <Color>[Color(0x00C8902E), Color(0xFFC8902E)]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Transform.rotate(
+            angle: 0.785398,
+            child: Container(
+              width: 7,
+              height: 7,
+              color: const Color(0xFFD9A441),
             ),
           ),
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: isVision ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: isVision ? null : BorderRadius.circular(16),
-              border: Border.all(color: Brand.gold, width: 1.5),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x147E030D),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Icon(
-              isVision ? Icons.wb_sunny_outlined : Icons.track_changes_rounded,
-              color: Brand.maroon,
-              size: 32,
-            ),
-          ),
-        ],
-      ),
+        ),
+        line(const <Color>[Color(0xFFC8902E), Color(0x00C8902E)]),
+      ],
     );
   }
 }

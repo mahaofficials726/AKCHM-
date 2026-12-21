@@ -25,7 +25,7 @@ export function MemberFields({ m }: { m: Member }) {
       title: "Identity",
       items: [
         ["1. Sl No.", <span key="s" className="num">{m.serialNo}</span>],
-        ["10. Unique ID (Member ID)", m.memberCode ? <IdBadge value={m.memberCode} /> : <span className="text-muted">Issued on approval. Application {m.applicationNo}</span>],
+        ["10. Unique ID (Person ID)", m.memberCode ? <IdBadge value={m.memberCode} /> : <span className="text-muted">Issued on approval. Application {m.applicationNo}</span>],
         ["Family ID", m.family?.familyCode ? <IdBadge value={m.family.familyCode} /> : <span className="text-muted">Not issued</span>],
         ["Relationship to head", m.isHead ? "Self (family head)" : m.relationship?.label],
         ["2. Name", m.fullName],
@@ -196,7 +196,7 @@ export function validateMember(v: MemberInput, opts: Options | null, { head, par
     else if (age > 120) e.dateOfBirth = "Check the year: age cannot exceed 120.";
   }
   const married = opts?.MARITAL_STATUS.find((o) => o.id === v.maritalStatusId)?.code === "MARRIED";
-  if (married && !v.dateOfMarriage) e.dateOfMarriage = "Enter the date of marriage for a married member.";
+  if (married && !v.dateOfMarriage) e.dateOfMarriage = "Enter the date of marriage for a married person.";
   const eduOther = opts?.EDUCATION.find((o) => o.id === v.educationId)?.code === "OTHER";
   if (eduOther && !v.educationOther?.trim()) e.educationOther = "Describe the qualification.";
   return e;

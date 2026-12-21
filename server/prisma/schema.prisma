@@ -85,17 +85,17 @@ model AdminSession {
 // ───────────── Locations ─────────────
 
 model District {
-  id              String    @id @default(cuid())
-  name            String
-  code            String    @unique // 4 letters, part of the Unique ID
-  isActive        Boolean   @default(true)
-  sortOrder       Int       @default(0)
-  taluks          Taluk[]
-  families        Family[]
-  nativeMembers   Member[]  @relation("NativeDistrict")
-  presentMembers  Member[]  @relation("PresentDistrict")
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  code           String   @unique // 4 letters, part of the Unique ID
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  taluks         Taluk[]
+  families       Family[]
+  nativeMembers  Member[] @relation("NativeDistrict")
+  presentMembers Member[] @relation("PresentDistrict")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Taluk {
@@ -233,16 +233,16 @@ enum Channel {
 }
 
 model Member {
-  id                     String           @id @default(cuid())
-  serialNo               Int              @unique @default(autoincrement()) // field 1, sequence
-  applicationNo          String           @unique
-  memberCode             String?          @unique // field 10, issued at approval
-  memberNumber           Int?
-  familyId               String
-  family                 Family           @relation(fields: [familyId], references: [id])
-  isHead                 Boolean          @default(false)
-  relationshipId         String?
-  relationship           MasterOption?    @relation("Relationship", fields: [relationshipId], references: [id])
+  id             String        @id @default(cuid())
+  serialNo       Int           @unique @default(autoincrement()) // field 1, sequence
+  applicationNo  String        @unique
+  memberCode     String?       @unique // field 10, issued at approval
+  memberNumber   Int?
+  familyId       String
+  family         Family        @relation(fields: [familyId], references: [id])
+  isHead         Boolean       @default(false)
+  relationshipId String?
+  relationship   MasterOption? @relation("Relationship", fields: [relationshipId], references: [id])
 
   fullName               String // 2
   fatherOrHusbandName    String // 3
@@ -251,58 +251,58 @@ model Member {
   aadhaarLast4           String?
   aadhaarEncrypted       String?
   genderId               String // 6
-  gender                 MasterOption     @relation("Gender", fields: [genderId], references: [id])
+  gender                 MasterOption   @relation("Gender", fields: [genderId], references: [id])
   casteId                String? // 7
-  caste                  MasterOption?    @relation("Caste", fields: [casteId], references: [id])
+  caste                  MasterOption?  @relation("Caste", fields: [casteId], references: [id])
   nativeDistrictId       String // 8
-  nativeDistrict         District         @relation("NativeDistrict", fields: [nativeDistrictId], references: [id])
+  nativeDistrict         District       @relation("NativeDistrict", fields: [nativeDistrictId], references: [id])
   nativeTalukId          String
-  nativeTaluk            Taluk            @relation("NativeTaluk", fields: [nativeTalukId], references: [id])
+  nativeTaluk            Taluk          @relation("NativeTaluk", fields: [nativeTalukId], references: [id])
   nativeGramPanchayatId  String?
-  nativeGramPanchayat    GramPanchayat?   @relation("NativeGp", fields: [nativeGramPanchayatId], references: [id])
+  nativeGramPanchayat    GramPanchayat? @relation("NativeGp", fields: [nativeGramPanchayatId], references: [id])
   nativeVillageId        String?
-  nativeVillage          Village?         @relation("NativeVillage", fields: [nativeVillageId], references: [id])
+  nativeVillage          Village?       @relation("NativeVillage", fields: [nativeVillageId], references: [id])
   presentDistrictId      String // 9
-  presentDistrict        District         @relation("PresentDistrict", fields: [presentDistrictId], references: [id])
+  presentDistrict        District       @relation("PresentDistrict", fields: [presentDistrictId], references: [id])
   presentTalukId         String
-  presentTaluk           Taluk            @relation("PresentTaluk", fields: [presentTalukId], references: [id])
+  presentTaluk           Taluk          @relation("PresentTaluk", fields: [presentTalukId], references: [id])
   presentGramPanchayatId String?
-  presentGramPanchayat   GramPanchayat?   @relation("PresentGp", fields: [presentGramPanchayatId], references: [id])
+  presentGramPanchayat   GramPanchayat? @relation("PresentGp", fields: [presentGramPanchayatId], references: [id])
   presentVillageId       String?
-  presentVillage         Village?         @relation("PresentVillage", fields: [presentVillageId], references: [id])
-  dateOfBirth            DateTime         @db.Date // 11
+  presentVillage         Village?       @relation("PresentVillage", fields: [presentVillageId], references: [id])
+  dateOfBirth            DateTime       @db.Date // 11
   gotraBedagu            String? // 12
   educationId            String? // 13
-  education              MasterOption?    @relation("Education", fields: [educationId], references: [id])
+  education              MasterOption?  @relation("Education", fields: [educationId], references: [id])
   educationOther         String?
   occupationId           String? // 14
-  occupation             MasterOption?    @relation("Occupation", fields: [occupationId], references: [id])
+  occupation             MasterOption?  @relation("Occupation", fields: [occupationId], references: [id])
   maritalStatusId        String? // 15
-  maritalStatus          MasterOption?    @relation("Marital", fields: [maritalStatusId], references: [id])
-  dateOfMarriage         DateTime?        @db.Date // 16
-  agricultureLand        Boolean          @default(false) // 17
-  ownSite                Boolean          @default(false) // 18
-  ownBuilding            Boolean          @default(false) // 19
+  maritalStatus          MasterOption?  @relation("Marital", fields: [maritalStatusId], references: [id])
+  dateOfMarriage         DateTime?      @db.Date // 16
+  agricultureLand        Boolean        @default(false) // 17
+  ownSite                Boolean        @default(false) // 18
+  ownBuilding            Boolean        @default(false) // 19
   rdNumber               String? // 20
   postalAddress          String? // 21
   remarks                String? // 22
   photo                  String?
 
-  status                 MemberStatus     @default(PENDING)
-  authorizedStatus       AuthorizedStatus @default(ACTIVE)
-  archivedAt             DateTime?
-  archiveReason          String?
-  channel                Channel          @default(ADMIN)
-  isTestData             Boolean          @default(false)
-  createdById            String?
-  submittedAt            DateTime         @default(now())
-  approvedAt             DateTime?
-  approvedById           String?
-  approvals              ApprovalHistory[]
-  history                MemberHistory[]
-  createdAt              DateTime         @default(now())
-  updatedAt              DateTime         @updatedAt
-  appRegistrations       AppRegistration[]
+  status           MemberStatus      @default(PENDING)
+  authorizedStatus AuthorizedStatus  @default(ACTIVE)
+  archivedAt       DateTime?
+  archiveReason    String?
+  channel          Channel           @default(ADMIN)
+  isTestData       Boolean           @default(false)
+  createdById      String?
+  submittedAt      DateTime          @default(now())
+  approvedAt       DateTime?
+  approvedById     String?
+  approvals        ApprovalHistory[]
+  history          MemberHistory[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  appRegistrations AppRegistration[]
 
   @@index([familyId])
   @@index([status])
@@ -345,6 +345,7 @@ model MemberSession {
   revokedAt   DateTime?
   createdAt   DateTime      @default(now())
   lastUsedAt  DateTime      @default(now())
+
   @@index([accountId])
 }
 
@@ -364,6 +365,7 @@ model AppOtp {
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime       @default(now())
+
   @@index([target, purpose])
 }
 
@@ -387,6 +389,7 @@ model AppRegistration {
   rejectionReason  String?
   submittedAt      DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
+
   @@index([status])
   @@index([accountId])
 }
@@ -401,6 +404,7 @@ model AppDraft {
   data       Json
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
+
   @@index([accountId])
 }
 
@@ -475,6 +479,62 @@ model SocialLink {
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ───────────── App content (home page, announcements, services) ─────────────
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  imagePaths  String[]  @default([]) // up to 3 files in storage/public
+  eventDate   DateTime? @db.Date // optional: the day of the event announced
+  location    String? // optional: where it takes place
+  pinned      Boolean   @default(false)
+  published   Boolean   @default(true)
+  publishedAt DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([published, pinned, publishedAt])
+}
+
+model Service {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  shortDescription String
+  description      String?
+  category         String?
+  icon             String?
+  imagePath        String?
+  benefits         String[] @default([])
+  eligibility      String[] @default([])
+  documents        String[] @default([])
+  instructions     String?
+  contactName      String?
+  contactPhone     String?
+  contactEmail     String?
+  sortOrder        Int      @default(0)
+  published        Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+model HomeContent {
+  id               String   @id @default("default")
+  slides           Json     @default("[]") // [{ title, body, imagePath }]
+  aboutBody        String?
+  aboutImagePath   String?
+  visionTitle      String?
+  visionBody       String?
+  visionImagePath  String?
+  missionTitle     String?
+  missionBody      String?
+  missionImagePath String?
+  updatedAt        DateTime @updatedAt
 }
 
 // ───────────── Audit ─────────────

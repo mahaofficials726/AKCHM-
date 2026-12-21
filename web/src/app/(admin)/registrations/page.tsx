@@ -37,7 +37,7 @@ function Registrations() {
     <>
       <PageHeader
         title="Registrations"
-        subtitle="Register families and members. Registrations follow the approval process unless you hold direct approval."
+        subtitle="Register families and people. Registrations follow the approval process unless you hold direct approval."
         crumbs={[{ label: "Registrations" }]}
         actions={can("registrations.create") && <Link href="/registrations/new" className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-2"><Plus className="size-4" /> New registration</Link>}
       />
@@ -55,7 +55,7 @@ function History() {
   const { data, error, loading, reload } = useApi<Paged<Member>>("/registrations", { ...ls.filters, q, page: ls.page, pageSize: ls.pageSize, sort: ls.sort, dir: ls.dir });
   return (
     <div className="flex flex-col gap-4">
-      <FilterBar q={ls.q} onQ={ls.setQ} placeholder="Search application no., name, mobile, Member ID or Family ID" filters={ls.filters} onFilters={ls.setFilters}
+      <FilterBar q={ls.q} onQ={ls.setQ} placeholder="Search application no., name, mobile, Person ID or Family ID" filters={ls.filters} onFilters={ls.setFilters}
         panel={(d, set) => <MemberFilterFields f={d} set={set} groups={["identity", "personal", "location", "registration"]} statusOptions={STATUS_OPTS} />} />
       <DataTable
         label="Registration history"
@@ -74,7 +74,7 @@ function History() {
           { key: "serialNo", header: "Sl no.", align: "right", cell: (m) => m.serialNo },
           { key: "applicationNo", header: "Application", cell: (m) => <span className="num">{m.applicationNo}</span> },
           { key: "fullName", header: "Name", cell: (m) => <span className="font-semibold">{m.fullName}</span> },
-          { key: "memberCode", header: "Member ID", cell: (m) => <IdBadge value={m.memberCode} /> },
+          { key: "memberCode", header: "Person ID", cell: (m) => <IdBadge value={m.memberCode} /> },
           { key: "family", header: "Family", cell: (m) => m.family?.familyCode ? <IdBadge value={m.family.familyCode} /> : (m.family?.headName ? `Head: ${m.family.headName}` : "—") },
           { key: "channel", header: "Channel", cell: (m) => (m.channel === "APP" ? "App" : "Admin") },
           { key: "createdBy", header: "Registered by", cell: (m) => m.createdBy?.name ?? "Applicant (app)" },
@@ -112,7 +112,7 @@ function Drafts() {
         empty={<EmptyState title="No drafts yet" body="Registrations started but not submitted appear here." action={can("registrations.create") && <Link href="/registrations/new" className="text-sm font-semibold text-royal underline">Start a registration</Link>} />}
         columns={[
           { key: "title", header: "Draft", cell: (d) => <span className="font-semibold">{d.title || "Untitled draft"}</span> },
-          { key: "memberCount", header: "Members", align: "right", cell: (d) => d.memberCount },
+          { key: "memberCount", header: "People", align: "right", cell: (d) => d.memberCount },
           { key: "family", header: "Family", cell: (d) => (d.familyId ? "Existing family" : "New family") },
           { key: "createdBy", header: "Started by", cell: (d) => d.createdBy?.name ?? "—" },
           { key: "updatedAt", header: "Last saved", cell: (d) => fmtDateTime(d.updatedAt) },

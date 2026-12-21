@@ -2,6 +2,7 @@ import 'package:dmst_core/dmst_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/api.dart';
+import '../../shared/language.dart';
 import '../auth/auth_repository.dart';
 
 /// What `/me` says about the signed-in member.
@@ -69,6 +70,12 @@ class Profile {
 
   /// Address shown during profile completion.
   String? get address => account.profileAddress ?? memberAddress;
+
+  /// Whether the server already knows this person beyond the bare account:
+  /// a registration exists, or a profile address was saved.
+  bool get hasProfileDetails =>
+      registrationStatus != 'NOT_REGISTERED' ||
+      (account.profileAddress ?? '').isNotEmpty;
 
   /// Whether profile editing is shown as profile completion.
   bool get registrationIncomplete => registrationStatus != 'REGISTERED';
@@ -197,6 +204,27 @@ final Provider<ProfileRepository> profileRepositoryProvider =
     Provider<ProfileRepository>(
       (Ref ref) => ProfileRepository(ref.watch(apiClientProvider)),
     );
+
+/// Whether the account with this id has saved its profile on this device.
+///
+/// The server has no "profile completed" flag, so the app remembers the save
+/// itself; the Profile header then shows the name instead of "Not Registered".
+final ProviderFamily<bool, String> profileUpdatedProvider =
+    Provider.family<bool, String>(
+      (Ref ref, String accountId) =>
+          ref
+              .watch(sharedPreferencesProvider)
+              .getBool('profileUpdated.$accountId') ??
+          false,
+    );
+
+/// Remembers that the account with [accountId] saved its profile.
+Future<void> markProfileUpdated(WidgetRef ref, String accountId) async {
+  await ref
+      .read(sharedPreferencesProvider)
+      .setBool('profileUpdated.$accountId', true);
+  ref.invalidate(profileUpdatedProvider(accountId));
+}
 
 /// The signed-in member; refresh with `ref.invalidate`.
 final AsyncNotifierProvider<ProfileController, Profile> profileProvider =

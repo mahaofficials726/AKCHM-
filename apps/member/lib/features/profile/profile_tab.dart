@@ -50,6 +50,13 @@ class ProfileTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<Profile> profile = ref.watch(profileProvider);
+    final Profile? me = profile.valueOrNull;
+    // The name is shown once the profile has been saved (here or through a
+    // registration); until then only the mobile number is.
+    final bool profileSaved =
+        me != null &&
+        (me.hasProfileDetails ||
+            ref.watch(profileUpdatedProvider(me.account.id)));
     void open(Widget page) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -61,7 +68,9 @@ class ProfileTab extends ConsumerWidget {
         children: <Widget>[
           _Header(
             profile: profile,
+            profileSaved: profileSaved,
             onPhotoChanged: () => _pickPhoto(context, ref),
+            onRetry: () => ref.invalidate(profileProvider),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -78,7 +87,7 @@ class ProfileTab extends ConsumerWidget {
                     icon: Icons.edit_outlined,
                     label: t(
                       context,
-                      profile.valueOrNull?.registrationIncomplete == true
+                      me != null && !profileSaved
                           ? 'Complete Profile'
                           : 'Edit Profile',
                     ),
@@ -304,30 +313,51 @@ class ProfileTab extends ConsumerWidget {
   }
 }
 
+/// Maroon header: photo, then only what identifies the person.
+///
+/// Before the profile is saved: the mobile number and "Not Registered".
+/// After it is saved: the name and the mobile number, nothing else.
 class _Header extends StatelessWidget {
-  const _Header({required this.profile, required this.onPhotoChanged});
+  const _Header({
+    required this.profile,
+    required this.profileSaved,
+    required this.onPhotoChanged,
+    required this.onRetry,
+  });
 
   final AsyncValue<Profile> profile;
+
+  /// Whether the person has saved their profile (name shown instead of the
+  /// "Not Registered" state).
+  final bool profileSaved;
   final VoidCallback onPhotoChanged;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final Profile? p = profile.valueOrNull;
-    final String name = p?.name ?? '';
-    final String initials = name.trim().isEmpty
-        ? '?'
-        : name
-              .trim()
-              .split(RegExp(r'\s+'))
-              .take(2)
-              .map((String w) => w.characters.first.toUpperCase())
-              .join();
+    final String name = profileSaved ? (p?.name ?? '').trim() : '';
+    final String mobile = p == null
+        ? ''
+        : (p.account.formattedMobile.isEmpty
+              ? t(context, 'Mobile number unavailable')
+              : p.account.formattedMobile);
+    final Widget placeholder = name.isEmpty
+        ? const Icon(Icons.person_rounded, size: 44, color: Brand.maroon)
+        : _Initials(
+            name
+                .split(RegExp(r'\s+'))
+                .take(2)
+                .map((String w) => w.characters.first.toUpperCase())
+                .join(),
+          );
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         20,
-        MediaQuery.paddingOf(context).top + 20,
+        MediaQuery.paddingOf(context).top + 24,
         20,
-        22,
+        26,
       ),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -335,7 +365,7 @@ class _Header extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: <Color>[Brand.maroonBright, Brand.maroon],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
         border: Border(bottom: BorderSide(color: Brand.gold, width: 2)),
       ),
       child: Column(
@@ -344,8 +374,8 @@ class _Header extends StatelessWidget {
             clipBehavior: Clip.none,
             children: <Widget>[
               Container(
-                width: 88,
-                height: 88,
+                width: 92,
+                height: 92,
                 alignment: Alignment.center,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
@@ -354,21 +384,21 @@ class _Header extends StatelessWidget {
                   border: Border.all(color: Brand.gold, width: 3),
                 ),
                 child: p?.avatarUrl == null
-                    ? _Initials(initials)
+                    ? placeholder
                     : Image.network(
                         p!.avatarUrl!,
                         key: ValueKey<String>(p.avatarUrl!),
-                        width: 88,
-                        height: 88,
+                        width: 92,
+                        height: 92,
                         fit: BoxFit.cover,
-                        // A photo that cannot be loaded shows the initials
+                        // A photo that cannot be loaded shows the placeholder
                         // instead of an empty circle.
-                        errorBuilder: (_, _, _) => _Initials(initials),
+                        errorBuilder: (_, _, _) => placeholder,
                       ),
               ),
               Positioned(
-                right: -2,
-                bottom: -2,
+                right: -4,
+                bottom: -4,
                 child: IconButton(
                   onPressed: onPhotoChanged,
                   tooltip: t(context, 'Change profile photo'),
@@ -381,71 +411,109 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          if (profile.isLoading && p == null)
-            const CircularProgressIndicator(color: Colors.white)
-          else if (profile.hasError && p == null)
+          const SizedBox(height: 14),
+          if (p == null && profile.hasError) ...<Widget>[
             Text(
               t(context, errorText(profile.error!)),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(fontSize: 14.5, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Brand.gold),
+                minimumSize: const Size(120, 44),
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(t(context, 'Retry')),
+            ),
+          ] else if (p == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.6,
+                ),
+              ),
             )
-          else ...<Widget>[
+          else if (name.isNotEmpty) ...<Widget>[
             Text(
               name,
+              key: const ValueKey<String>('profileName'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 22,
+                height: 1.2,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              tf(context, 'Registration Status: {status}', <String, Object?>{
-                'status': t(context, switch (p?.registrationStatus) {
-                  'REGISTERED' => 'Registered',
-                  'REGISTRATION_INCOMPLETE' => 'Registration Incomplete',
-                  _ => 'Not Registered',
-                }),
-              }),
-              style: const TextStyle(
-                fontSize: 15,
-                color: Color(0xFFFFE3A6),
-                fontWeight: FontWeight.w600,
+            const SizedBox(height: 6),
+            _MobileLine(mobile),
+          ] else ...<Widget>[
+            _MobileLine(mobile, large: true),
+            const SizedBox(height: 10),
+            Container(
+              key: const ValueKey<String>('notRegistered'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0x26FFFFFF),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0x66F1AF35)),
+              ),
+              child: Text(
+                t(context, 'Not Registered'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFFFE3A6),
+                ),
               ),
             ),
-            if (p?.memberCode != null)
-              Text(
-                '${t(context, 'Personal ID:')} ${p!.memberCode}',
-                style: const TextStyle(fontSize: 14, color: Color(0xFFFFE3A6)),
-              ),
-            if (p != null)
-              Text(
-                p.account.formattedMobile.isEmpty
-                    ? t(context, 'Mobile number unavailable')
-                    : p.account.formattedMobile,
-                style: const TextStyle(fontSize: 14, color: Colors.white),
-              ),
-            if (p?.registrationIncomplete == true) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                tf(context, 'Display Name: {name}', <String, Object?>{
-                  'name': p!.account.displayName,
-                }),
-                style: const TextStyle(fontSize: 14, color: Colors.white),
-              ),
-              Text(
-                tf(context, 'Address: {address}', <String, Object?>{
-                  'address': p.address?.isNotEmpty == true
-                      ? p.address!
-                      : t(context, 'Not provided'),
-                }),
-                style: const TextStyle(fontSize: 14, color: Colors.white),
-              ),
-            ],
           ],
         ],
       ),
+    );
+  }
+}
+
+class _MobileLine extends StatelessWidget {
+  const _MobileLine(this.text, {this.large = false});
+
+  final String text;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(
+          Icons.phone_iphone_rounded,
+          size: large ? 20 : 16,
+          color: const Color(0xFFFFE3A6),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            key: const ValueKey<String>('profileMobile'),
+            style: TextStyle(
+              fontSize: large ? 21 : 15,
+              fontWeight: large ? FontWeight.w800 : FontWeight.w600,
+              letterSpacing: 0.3,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

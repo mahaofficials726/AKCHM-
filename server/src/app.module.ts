@@ -12,6 +12,7 @@ import { PrismaModule } from './common/prisma.service';
 import { validationPipe } from './common/validation';
 import { DomainModule } from './domain/domain.module';
 import { ApprovalsController } from './modules/approvals/approvals.controller';
+import { ContentController } from './modules/content/content.controller';
 import { DashboardController } from './modules/dashboard/dashboard.controller';
 import { FamiliesController } from './modules/families/families.controller';
 import { FilesController, UploadsController } from './modules/files/files.controller';
@@ -19,6 +20,7 @@ import { LookupsController } from './modules/lookups/lookups.controller';
 import { MembersController } from './modules/members/members.controller';
 import { PublicController } from './modules/public/public.controller';
 import { RegistrationsController } from './modules/registrations/registrations.controller';
+import { AnalyticsController } from './modules/reports/analytics.controller';
 import { ReportsController } from './modules/reports/reports.controller';
 import { ReportsService } from './modules/reports/reports.service';
 import { FamiliesService } from './modules/families/families.service';
@@ -43,8 +45,8 @@ class HealthController {
   ],
   controllers: [
     HealthController, AuthController, LookupsController, DashboardController, ApprovalsController, MembersController,
-    RegistrationsController, FamiliesController, ReportsController, RolesController, AdminsController, AuditLogsController,
-    SettingsController, LocationsController, PublicController, FilesController, UploadsController, MemberAppController,
+    RegistrationsController, FamiliesController, AnalyticsController, ReportsController, RolesController, AdminsController, AuditLogsController,
+    SettingsController, LocationsController, PublicController, FilesController, UploadsController, MemberAppController, ContentController,
   ],
   providers: [
     AuthService, ReportsService, FamiliesService,

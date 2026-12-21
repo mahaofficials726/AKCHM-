@@ -73,15 +73,15 @@ export class ReportsService {
         defaultColumns: FAMILY_DEFAULT_COLUMNS, defaultSort: { field: 'familySerial', dir: 'asc' },
         linkedMemberColumns: LINKED_MEMBER_COLUMNS.map(({ key, label }) => ({ key, label })),
         exportVariants: [
-          { key: 'summary', label: 'Family summary' }, { key: 'members', label: 'Family member details' }, { key: 'complete', label: 'Complete family report' },
+          { key: 'summary', label: 'Family summary' }, { key: 'members', label: 'Family people details' }, { key: 'complete', label: 'Complete family report' },
         ],
         defaultMemberColumns: DEFAULT_FAMILY_MEMBER_COLUMNS,
       },
       defaultAgeGroups: DEFAULT_AGE_GROUPS,
       rules: {
-        memberStatusDefault: 'Member reports include approved members only, unless a Registration Status filter is added.',
-        archived: 'Archived members are never included.',
-        familyMembers: 'Family member counts and member-based family filters use every non-rejected member of the family.',
+        memberStatusDefault: 'Person reports include approved people only, unless a Registration Status filter is added.',
+        archived: 'Archived people are never included.',
+        familyMembers: 'Family people counts and person-based family filters use every non-rejected person of the family.',
       },
       permissions: { view: perms.has('reports.read'), run: perms.has('reports.create'), export: perms.has('reports.export'), viewSensitive: canSens, families: perms.has('families.read') },
     };
@@ -169,7 +169,7 @@ export class ReportsService {
     const keys = (cfg.columns?.length ? cfg.columns : FAMILY_DEFAULT_COLUMNS).map((k) => FAMILY_COLUMN_ALIASES[k] ?? k);
     const cols = keys.map((k) => FAMILY_FIELD.get(k) ?? ((errors.columns = `Unknown column "${k}".`), null)).filter((x): x is FamilyField => !!x);
     const memberKeys = cfg.memberColumns?.length ? cfg.memberColumns : DEFAULT_FAMILY_MEMBER_COLUMNS;
-    const memberCols = memberKeys.map((k) => MEMBER_FIELD.get(k) ?? ((errors.memberColumns = `Unknown member column "${k}".`), null)).filter((x): x is MemberField => !!x);
+    const memberCols = memberKeys.map((k) => MEMBER_FIELD.get(k) ?? ((errors.memberColumns = `Unknown person column "${k}".`), null)).filter((x): x is MemberField => !!x);
     const dims = (cfg.groupBy ?? []).map((k) => FAMILY_DIM.get(FAMILY_DIM_ALIASES[k] ?? k) ?? ((errors.groupBy = `Unknown grouping "${k}".`), null)).filter((x): x is FamilyDim => !!x);
     const sortKey = cfg.sort?.field ?? 'familySerial';
     const sort = FAMILY_SORT.get(sortKey) ?? (cfg.filters ? FAMILY_SORT.get('familySerial') : undefined);
@@ -263,7 +263,7 @@ export class ReportsService {
       const id = fam.filter((c) => c.key === 'familyCode' || c.key === 'familySerial');
       fam = id.length ? id : [own(FAMILY_FIELD.get('familyCode')!)];
     }
-    const mem = p.memberCols.map((c) => ({ ...own(c), key: `member_${c.key}`, label: fam.some((f) => f.label === c.label) ? `Member ${c.label}` : c.label }));
+    const mem = p.memberCols.map((c) => ({ ...own(c), key: `member_${c.key}`, label: fam.some((f) => f.label === c.label) ? `Person ${c.label}` : c.label }));
     return [...groupCols, ...fam, ...mem];
   }
 
@@ -287,9 +287,10 @@ export class ReportsService {
     return r;
   }
 
-  private async views(where: Prisma.MemberWhereInput, orderBy: Prisma.MemberOrderByWithRelationInput[], skip: number, take: number, showSensitive: boolean) {
+  private async views(where: Prisma.MemberWhereInput, orderBy: Prisma.MemberOrderByWithRelationInput[], skip: number, take: number, _withAadhaarColumn: boolean) {
     const rows = await this.prisma.member.findMany({ where, orderBy, skip, take, include: memberInclude });
-    return rows.map((r) => memberView(r, { showSensitive }));
+    // Reports only ever show masked Aadhaar, so the full number is never decrypted here.
+    return rows.map((r) => memberView(r, { showSensitive: false }));
   }
 
   /** Grouped path: one light query over all matches → ordered ids + groups. */
@@ -482,7 +483,7 @@ export class ReportsService {
       groupBy: (p.dims as { label: string }[]).map((d) => d.label),
       ageGroups: p.dims.some((d) => d.key === 'ageGroup') ? p.ageGroups.map(ageGroupLabel) : undefined,
       sort: { field: p.sortKey, label: (p.sort as { label: string }).label, dir: p.dir },
-      memberStatusDefault: p.entity === 'members' && !p.conditions.some((c) => c.field === 'status') ? 'Approved members only' : undefined,
+      memberStatusDefault: p.entity === 'members' && !p.conditions.some((c) => c.field === 'status') ? 'Approved people only' : undefined,
     };
   }
 

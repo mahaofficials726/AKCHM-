@@ -45,9 +45,9 @@ async function download(page: Page, button: string) {
 }
 
 test.describe.serial("Reports", () => {
-  test("member report: columns, multiple filters, run, export both formats, clear filters, clear columns, reset all", async ({ page }) => {
+  test("person report: columns, multiple filters, run, export both formats, clear filters, clear columns, reset all", async ({ page }) => {
     await login(page);
-    await page.goto("/reports");
+    await page.goto("/reports?tab=builder");
     for (const h of ["1. Select report type", "2. Select columns", "3. Apply filters", "4. Generate report"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
 
     // 1. type
@@ -65,14 +65,14 @@ test.describe.serial("Reports", () => {
     await page.getByRole("button", { name: "Run report" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Select at least one column." }).first()).toBeVisible();
     const search = page.getByPlaceholder("Search fields");
-    for (const f of ["Full Name", "Gender", "Age", "Present Residential District", "Member ID"]) {
+    for (const f of ["Full Name", "Gender", "Age", "Present Residential District", "Person ID"]) {
       await search.fill(f);
       await page.getByRole("checkbox", { name: f, exact: true }).check();
     }
     await search.fill("");
     await expect(count).toHaveText(/^5 of 41/);
-    await page.getByRole("button", { name: "Move Member ID up" }).click();
-    await expect(page.getByLabel("Selected columns in order").getByRole("listitem").nth(3)).toContainText("Member ID");
+    await page.getByRole("button", { name: "Move Person ID up" }).click();
+    await expect(page.getByLabel("Selected columns in order").getByRole("listitem").nth(3)).toContainText("Person ID");
 
     // 3. filters: Gender is Male AND Age between 18 and 70 AND Present residence is Bengaluru Urban
     await page.getByRole("button", { name: "Add filter" }).click();
@@ -99,7 +99,7 @@ test.describe.serial("Reports", () => {
     await page.getByRole("button", { name: "Run report" }).click();
     await expect(page.getByTestId("report-total")).toBeVisible();
     const table = page.getByRole("table", { name: "Report results" });
-    await expect(table.getByRole("columnheader")).toHaveText(["Full Name", "Gender", "Age", "Member ID", "Present Residential District"]);
+    await expect(table.getByRole("columnheader")).toHaveText(["Full Name", "Gender", "Age", "Person ID", "Present Residential District"]);
     const n = await total(page);
     expect(n).toBeGreaterThan(0);
     const genders = await table.locator("tbody tr td:nth-child(2)").allTextContents();
@@ -116,7 +116,7 @@ test.describe.serial("Reports", () => {
     expect(csv.name).toMatch(/^member-report-\d{4}-\d{2}-\d{2}\.csv$/);
     expect([...csv.buf.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const rows = parseCsv(csv.buf.toString("utf8").slice(1));
-    expect(rows[0]).toEqual(["Full Name", "Gender", "Age", "Member ID", "Present Residential District"]);
+    expect(rows[0]).toEqual(["Full Name", "Gender", "Age", "Person ID", "Present Residential District"]);
     expect(rows.length - 1).toBe(n);
     expect(rows.slice(1).every((r) => r[1] === "Male" && r[4] === "Bengaluru Urban")).toBe(true);
     const x = await download(page, "Export Excel (.xlsx)");
@@ -166,11 +166,11 @@ test.describe.serial("Reports", () => {
 
   test("family report: member-based filter, expandable rows, family exports", async ({ page }) => {
     await login(page);
-    await page.goto("/reports");
+    await page.goto("/reports?tab=builder");
     await page.getByRole("radio", { name: /Family Report/ }).click();
     await expect(page.getByTestId("column-count")).toHaveText(/^10 of 12/);
     await page.getByRole("button", { name: "Add filter" }).click();
-    await filter(page, 1).getByLabel("Field").selectOption({ label: "Member gender" });
+    await filter(page, 1).getByLabel("Field").selectOption({ label: "Person gender" });
     await pickOption(filter(page, 1).getByLabel("Value", { exact: true }), "Female");
     await page.getByRole("button", { name: "Run report" }).click();
     await expect(page.getByTestId("report-total")).toBeVisible();
@@ -187,10 +187,10 @@ test.describe.serial("Reports", () => {
     const summary = await download(page, "Export CSV (.csv)");
     expect(summary.name).toMatch(/^family-summary-report-/);
     expect(parseCsv(summary.buf.toString("utf8").slice(1)).length - 1).toBe(n);
-    await page.getByLabel("Family export", { exact: true }).selectOption({ label: "Family member details" });
+    await page.getByLabel("Family export", { exact: true }).selectOption({ label: "Family people details" });
     const members = await download(page, "Export CSV (.csv)");
     const mrows = parseCsv(members.buf.toString("utf8").slice(1));
-    expect(mrows[0]).toEqual(["Family ID", "Family Serial Number", "Member ID", "Full Name", "Family Relationship", "Gender", "Age", "Mobile Number", "Registration Status"]);
+    expect(mrows[0]).toEqual(["Family ID", "Family Serial Number", "Person ID", "Full Name", "Family Relationship", "Gender", "Age", "Mobile Number", "Registration Status"]);
     const memberTotal = Number((await page.getByText(/families · [\d,]+ members/).textContent())!.replace(/.*· ([\d,]+) members.*/, "$1").replace(/,/g, ""));
     expect(mrows.length - 1).toBe(memberTotal);
     await page.getByLabel("Family export", { exact: true }).selectOption({ label: "Complete family report" });
@@ -202,7 +202,7 @@ test.describe.serial("Reports", () => {
 
   test("template, grouping with overall total, and mobile layout", async ({ page }) => {
     await login(page);
-    await page.goto("/reports");
+    await page.goto("/reports?tab=builder");
     await page.getByLabel("Template (optional)").selectOption({ label: "Gender-wise" });
     await expect(page.getByLabel("Group by", { exact: true })).toHaveValue("gender");
     await page.getByRole("button", { name: "Run report" }).click();
@@ -224,7 +224,7 @@ test.describe.serial("Reports", () => {
 
   test("viewer can run but not export; no Aadhaar column", async ({ page }) => {
     await login(page, "viewer");
-    await page.goto("/reports");
+    await page.goto("/reports?tab=builder");
     await page.getByRole("radio", { name: /Member Report/ }).click();
     await page.getByPlaceholder("Search fields").fill("Aadhaar");
     await expect(page.getByText("No field matches")).toBeVisible();

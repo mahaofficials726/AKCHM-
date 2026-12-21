@@ -81,7 +81,7 @@ export class LocationsController {
   async delDistrict(@Param('id') id: string, @CurrentUser() u: AuthUser) {
     const r = await this.prisma.district.findUnique({ where: { id }, include: { _count: { select: { taluks: true, families: true, nativeMembers: true, presentMembers: true } } } });
     if (!r) throw notFound('District');
-    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This district has taluks or members. Deactivate it instead.');
+    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This district has taluks or people. Deactivate it instead.');
     await this.prisma.district.delete({ where: { id } });
     await this.audit.log(u.actor, 'locations.delete', 'District', id, `Deleted district ${r.name}`);
     return { ok: true };
@@ -119,7 +119,7 @@ export class LocationsController {
   async delTaluk(@Param('id') id: string, @CurrentUser() u: AuthUser) {
     const r = await this.prisma.taluk.findUnique({ where: { id }, include: { _count: { select: { gramPanchayats: true, families: true, nativeMembers: true, presentMembers: true } } } });
     if (!r) throw notFound('Taluk');
-    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This taluk has gram panchayats or members. Deactivate it instead.');
+    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This taluk has gram panchayats or people. Deactivate it instead.');
     await this.prisma.taluk.delete({ where: { id } });
     await this.audit.log(u.actor, 'locations.delete', 'Taluk', id, `Deleted taluk ${r.name}`);
     return { ok: true };
@@ -152,7 +152,7 @@ export class LocationsController {
   async delGp(@Param('id') id: string, @CurrentUser() u: AuthUser) {
     const r = await this.prisma.gramPanchayat.findUnique({ where: { id }, include: { _count: { select: { villages: true, families: true, nativeMembers: true, presentMembers: true } } } });
     if (!r) throw notFound('Gram panchayat');
-    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This gram panchayat has villages or members. Deactivate it instead.');
+    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This gram panchayat has villages or people. Deactivate it instead.');
     await this.prisma.gramPanchayat.delete({ where: { id } });
     await this.audit.log(u.actor, 'locations.delete', 'GramPanchayat', id, `Deleted gram panchayat ${r.name}`);
     return { ok: true };
@@ -185,7 +185,7 @@ export class LocationsController {
   async delVillage(@Param('id') id: string, @CurrentUser() u: AuthUser) {
     const r = await this.prisma.village.findUnique({ where: { id }, include: { _count: { select: { families: true, nativeMembers: true, presentMembers: true } } } });
     if (!r) throw notFound('Village');
-    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This village has members. Deactivate it instead.');
+    if (Object.values(r._count).some((n) => n > 0)) throw conflict('This village has people. Deactivate it instead.');
     await this.prisma.village.delete({ where: { id } });
     await this.audit.log(u.actor, 'locations.delete', 'Village', id, `Deleted village ${r.name}`);
     return { ok: true };

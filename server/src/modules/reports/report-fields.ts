@@ -212,15 +212,17 @@ export const MEMBER_FIELDS: MemberField[] = [
   { key: 'fatherOrHusbandName', label: "Father's or Husband's Name", category: 'A', type: 'text', width: 24, get: (m) => m.fatherOrHusbandName, where: textWhere<W>((f) => ({ fatherOrHusbandName: f }), false) },
   { key: 'mobile', label: 'Mobile Number', category: 'A', type: 'text', width: 13, get: (m) => m.mobile, where: textWhere<W>((f) => ({ mobile: f }), true) },
   {
-    key: 'aadhaar', label: 'Aadhaar Number', category: 'A', type: 'text', sensitive: true, operators: ['eq'], width: 15,
-    get: (m, c) => (c.includeAadhaar ? m.aadhaar?.full ?? null : null),
+    // Reports never show the complete number: the column is the masked form
+    // (XXXX XXXX 1234). Matching an exact number still works through its hash.
+    key: 'aadhaar', label: 'Aadhaar Number (masked)', category: 'A', type: 'text', sensitive: true, operators: ['eq'], width: 17,
+    get: (m, c) => (c.includeAadhaar ? m.aadhaar?.masked ?? null : null),
     where: (op, raw) => { if (op !== 'eq') throw new CondError('Aadhaar can only be matched exactly.'); const v = checkText(raw).replace(/\s/g, ''); if (!/^\d{12}$/.test(v)) throw new CondError('Enter the 12-digit Aadhaar number.'); return { aadhaarHash: aadhaarHash(v) }; },
   },
   { key: 'gender', label: 'Gender', category: 'A', type: 'enum', width: 9, options: { kind: 'master', category: 'GENDER' }, get: (m) => m.gender?.label, where: master('genderId', false) },
   { key: 'caste', label: 'Caste/Category', category: 'A', type: 'enum', width: 15, options: { kind: 'master', category: 'CASTE' }, get: (m) => m.caste?.label, where: master('casteId', true) },
   { key: 'dateOfBirth', label: 'Date of Birth', category: 'A', type: 'date', cell: 'date', width: 12, get: (m) => m.dateOfBirth, where: dateWhere<W>((f) => ({ dateOfBirth: f })) },
   { key: 'age', label: 'Age', category: 'A', type: 'number', cell: 'int', width: 6, get: (m) => m.age, where: ageWhere },
-  { key: 'memberCode', label: 'Member ID', category: 'A', type: 'text', width: 19, get: (m) => m.memberCode, where: textWhere<W>((f) => ({ memberCode: f }), true) },
+  { key: 'memberCode', label: 'Person ID', category: 'A', type: 'text', width: 19, get: (m) => m.memberCode, where: textWhere<W>((f) => ({ memberCode: f }), true) },
   { key: 'gotraBedagu', label: 'Gotra / Bedagu', category: 'A', type: 'text', width: 15, get: (m) => m.gotraBedagu, where: textWhere<W>((f) => ({ gotraBedagu: f }), true) },
 
   { key: 'nativeDistrict', label: 'Native District', category: 'B', type: 'location', width: 15, options: { kind: 'location', level: 'district' }, get: (m) => m.nativePlace.district?.name, where: loc('nativeDistrictId', false) },
@@ -344,7 +346,7 @@ const flip = (d: 'asc' | 'desc') => (d === 'asc' ? 'desc' : 'asc');
 const rel = (r: string, f: string) => (d: 'asc' | 'desc') => ({ [r]: { [f]: d } }) as Prisma.MemberOrderByWithRelationInput;
 export const MEMBER_SORTS: MemberSort[] = [
   { key: 'serialNo', label: 'Serial Number', primary: true, order: (d) => ({ serialNo: d }), light: (l) => l.serialNo },
-  { key: 'memberCode', label: 'Member ID', primary: true, order: (d) => ({ memberCode: { sort: d, nulls: 'last' } }), light: (l) => l.memberCode },
+  { key: 'memberCode', label: 'Person ID', primary: true, order: (d) => ({ memberCode: { sort: d, nulls: 'last' } }), light: (l) => l.memberCode },
   { key: 'fullName', label: 'Name', primary: true, order: (d) => ({ fullName: d }), light: (l) => l.fullName.toLowerCase() },
   // age ascending = date of birth descending
   { key: 'age', label: 'Age', primary: true, order: (d) => ({ dateOfBirth: flip(d) }), light: (l) => -l.dateOfBirth.getTime() },

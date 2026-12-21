@@ -24,8 +24,8 @@ export function GroupTable({ res }: { res: RunResult }) {
         <thead>
           <tr className="bg-[#F8FAFD]">
             <th scope="col" className="eyebrow px-4 py-2.5 text-left">{res.groupByLabel}</th>
-            <th scope="col" className="eyebrow px-4 py-2.5 text-right">{fam ? "Families" : "Members"}</th>
-            {fam && <th scope="col" className="eyebrow px-4 py-2.5 text-right">Members</th>}
+            <th scope="col" className="eyebrow px-4 py-2.5 text-right">{fam ? "Families" : "People"}</th>
+            {fam && <th scope="col" className="eyebrow px-4 py-2.5 text-right">People</th>}
           </tr>
         </thead>
         <tbody>
@@ -69,7 +69,7 @@ export function ResultsTable({
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm" aria-label="Report results" aria-busy={loading || undefined}>
           <thead>
             <tr>
-              {fam && <th scope="col" className="sticky top-0 z-10 w-10 border-b border-line bg-[#F8FAFD] px-2 py-2.5"><span className="sr-only">Members</span></th>}
+              {fam && <th scope="col" className="sticky top-0 z-10 w-10 border-b border-line bg-[#F8FAFD] px-2 py-2.5"><span className="sr-only">People</span></th>}
               {res.columns.map((c) => (
                 <th key={c.key} scope="col" className={cx("eyebrow sticky top-0 z-10 border-b border-line bg-[#F8FAFD] px-3 py-2.5 whitespace-nowrap", c.type === "int" ? "text-right" : "text-left")}>{c.label}</th>
               ))}
@@ -83,7 +83,7 @@ export function ResultsTable({
                   <tr className="hover:bg-bg/70">
                     {fam && (
                       <td className="border-b border-line px-2 py-1.5">
-                        <button type="button" onClick={() => toggle(r._id)} aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} members of ${String(r.familyCode ?? r.headName ?? "family")}`} className="rounded-md p-1 text-royal hover:bg-royal/10">
+                        <button type="button" onClick={() => toggle(r._id)} aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} people of ${String(r.familyCode ?? r.headName ?? "family")}`} className="rounded-md p-1 text-royal hover:bg-royal/10">
                           {isOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                         </button>
                       </td>
@@ -97,8 +97,8 @@ export function ResultsTable({
                   {fam && isOpen && (
                     <tr>
                       <td colSpan={res.columns.length + 1} className="border-b border-line bg-bg/60 px-4 py-3">
-                        {!r._members?.length ? <p className="text-sm text-muted">No linked members.</p> : (
-                          <table className="text-[13px]" aria-label={`Members of ${String(r.familyCode ?? "family")}`}>
+                        {!r._members?.length ? <p className="text-sm text-muted">No linked people.</p> : (
+                          <table className="text-[13px]" aria-label={`People of ${String(r.familyCode ?? "family")}`}>
                             <thead><tr>{linkedColumns.map((c) => <th key={c.key} scope="col" className="eyebrow px-3 py-1.5 text-left">{c.label}</th>)}</tr></thead>
                             <tbody>
                               {r._members.map((m, i) => (

@@ -29,8 +29,8 @@ function Dashboard() {
   const t = data?.totals;
 
   const kpis: { label: string; value?: number; href: string; tone?: string }[] = [
-    { label: "Total members", value: t?.totalMembers, href: "/registrations?tab=history" },
-    { label: "Approved members", value: t?.approvedMembers, href: "/members" },
+    { label: "Total people", value: t?.totalMembers, href: "/registrations?tab=history" },
+    { label: "Approved people", value: t?.approvedMembers, href: "/members" },
     { label: "Pending approvals", value: t?.pendingApprovals, href: "/approvals", tone: "text-warning" },
     { label: "Rejected applications", value: t?.rejectedApplications, href: "/approvals?tab=REJECTED", tone: "text-danger" },
     { label: "Total families", value: t?.totalFamilies, href: "/families" },
@@ -38,7 +38,7 @@ function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Live figures from the registry. Charts count approved members." />
+      <PageHeader title="Dashboard" subtitle="Live figures from the registry. Charts count approved people." />
       {error && !data ? (
         <Card><ErrorState error={error} onRetry={reload} /></Card>
       ) : (
@@ -53,8 +53,8 @@ function Dashboard() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <Card title="District-wise members"><Chart loading={!data}><BarList horizontal ariaLabel="District-wise members" data={toData(data?.byDistrict).slice(0, 15)} /></Chart></Card>
-            <Card title="Taluk-wise members"><Chart loading={!data}><BarList horizontal ariaLabel="Taluk-wise members" data={toData(data?.byTaluk).slice(0, 15)} /></Chart></Card>
+            <Card title="District-wise people"><Chart loading={!data}><BarList horizontal ariaLabel="District-wise people" data={toData(data?.byDistrict).slice(0, 15)} /></Chart></Card>
+            <Card title="Taluk-wise people"><Chart loading={!data}><BarList horizontal ariaLabel="Taluk-wise people" data={toData(data?.byTaluk).slice(0, 15)} /></Chart></Card>
             <Card title="Gender distribution"><Chart loading={!data}><Donut ariaLabel="Gender distribution" data={toData(data?.byGender)} /></Chart></Card>
             <Card title="Age distribution"><Chart loading={!data}><BarList ariaLabel="Age distribution" data={toData(data?.byAgeBand)} /></Chart></Card>
             <Card title="Caste / category distribution"><Chart loading={!data}><Donut ariaLabel="Caste distribution" data={toData(data?.byCaste)} /></Chart></Card>
@@ -76,7 +76,7 @@ function Dashboard() {
               columns={[
                 { key: "serialNo", header: "Sl no.", align: "right", cell: (r) => r.serialNo },
                 { key: "fullName", header: "Name", cell: (r) => <span className="font-medium">{r.fullName}</span> },
-                { key: "id", header: "Member ID / application", cell: (r) => (r.memberCode ? <IdBadge value={r.memberCode} /> : <span className="num text-muted">{r.applicationNo}</span>) },
+                { key: "id", header: "Person ID / application", cell: (r) => (r.memberCode ? <IdBadge value={r.memberCode} /> : <span className="num text-muted">{r.applicationNo}</span>) },
                 { key: "place", header: "District / taluk", cell: (r) => [r.taluk, r.district].filter(Boolean).join(", ") || "—" },
                 { key: "channel", header: "Channel", cell: (r) => (r.channel === "APP" ? "App" : "Admin") },
                 { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },

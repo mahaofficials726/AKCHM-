@@ -34,9 +34,9 @@ function Members() {
   return (
     <>
       <PageHeader
-        title="Member Management"
-        subtitle={data ? `${data.total.toLocaleString("en-IN")} members match` : "Approved member records"}
-        crumbs={[{ label: "Member Management" }]}
+        title="Person Management"
+        subtitle={data ? `${data.total.toLocaleString("en-IN")} people match` : "Approved person records"}
+        crumbs={[{ label: "Person Management" }]}
         actions={
           can("members.export") && (
             <ExportMenu
@@ -55,7 +55,7 @@ function Members() {
         <FilterBar
           q={ls.q}
           onQ={ls.setQ}
-          placeholder="Search Sl no., Member ID, name, father's/husband's name, mobile or Family ID"
+          placeholder="Search Sl no., Person ID, name, father's/husband's name, mobile or Family ID"
           filters={ls.filters}
           onFilters={ls.setFilters}
           actions={
@@ -68,7 +68,7 @@ function Members() {
         />
       </div>
       <DataTable
-        label="Members"
+        label="People"
         rowKey={(m) => m.id}
         rows={data?.items}
         total={data?.total}
@@ -84,7 +84,7 @@ function Members() {
         onRowClick={(m) => router.push(`/members/${m.id}`)}
         columns={[
           { key: "serialNo", header: "Sl no.", sortable: true, align: "right", cell: (m) => m.serialNo },
-          { key: "memberCode", header: "Member ID", sortable: true, cell: (m) => <IdBadge value={m.memberCode} /> },
+          { key: "memberCode", header: "Person ID", sortable: true, cell: (m) => <IdBadge value={m.memberCode} /> },
           { key: "fullName", header: "Name", sortable: true, cell: (m) => <Link href={`/members/${m.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-ink hover:underline">{m.fullName}</Link> },
           { key: "father", header: "Father / husband", cell: (m) => m.fatherOrHusbandName },
           { key: "mobile", header: "Mobile", cell: (m) => <span className="num">{m.mobile ?? "—"}</span> },

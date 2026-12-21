@@ -32,7 +32,7 @@ export const FAMILY_FIELDS: FamilyField[] = [
   { key: 'familyCode', label: 'Family ID', category: 'H', type: 'text', width: 16, get: (f) => f.familyCode, where: textWhere<FW>((x) => ({ familyCode: x }), true) },
   { key: 'familySerial', label: 'Family Serial Number', category: 'H', type: 'number', cell: 'int', width: 9, get: (f) => f.familySerial, where: numWhere<FW>((x) => ({ familySerial: x })) },
   { key: 'headName', label: 'Family Head', category: 'H', type: 'text', width: 24, get: (f) => head(f)?.fullName ?? null, where: textWhere<FW>((x) => ({ members: { some: { isHead: true, fullName: x } } }), false) },
-  { key: 'memberCount', label: 'Total Family Members', category: 'H', type: 'number', cell: 'int', width: 9, get: (f) => f.members.length },
+  { key: 'memberCount', label: 'Total People in Family', category: 'H', type: 'number', cell: 'int', width: 9, get: (f) => f.members.length },
   { key: 'district', label: 'District', category: 'H', type: 'location', width: 16, options: { kind: 'location', level: 'district' }, get: (f) => f.district.name, where: locW('districtId', false) },
   { key: 'taluk', label: 'Taluk', category: 'H', type: 'location', width: 15, options: { kind: 'location', level: 'taluk', parent: 'district' }, get: (f) => f.taluk.name, where: locW('talukId', false) },
   { key: 'gramPanchayat', label: 'Gram Panchayat', category: 'H', type: 'location', width: 16, options: { kind: 'location', level: 'gramPanchayat', parent: 'taluk' }, get: (f) => f.gramPanchayat?.name ?? null, where: locW('gramPanchayatId', true) },
@@ -69,7 +69,7 @@ export const FAMILY_SORTS: FamilySort[] = [
   { key: 'familySerial', label: 'Family Serial Number', get: (f) => f.familySerial },
   { key: 'familyCode', label: 'Family ID', get: (f) => f.familyCode },
   { key: 'headName', label: 'Family Head', get: (f) => head(f)?.fullName.toLowerCase() ?? null },
-  { key: 'memberCount', label: 'Total Family Members', get: (f) => f.members.length },
+  { key: 'memberCount', label: 'Total People in Family', get: (f) => f.members.length },
   { key: 'district', label: 'District', get: (f) => f.district.name },
   { key: 'taluk', label: 'Taluk', get: (f) => f.taluk.name },
   { key: 'village', label: 'Village', get: (f) => f.village?.name ?? null },
@@ -79,13 +79,13 @@ export const FAMILY_SORT = new Map(FAMILY_SORTS.map((s) => [s.key, s]));
 
 /** Linked members shown in expandable rows and the member-detail exports. */
 export const LINKED_MEMBER_COLUMNS = [
-  { key: 'memberCode', label: 'Member ID', cell: 'text' as CellType, width: 19 },
+  { key: 'memberCode', label: 'Person ID', cell: 'text' as CellType, width: 19 },
   { key: 'fullName', label: 'Full Name', cell: 'text' as CellType, width: 24 },
   { key: 'relationship', label: 'Family Relationship', cell: 'text' as CellType, width: 15 },
   { key: 'gender', label: 'Gender', cell: 'text' as CellType, width: 9 },
   { key: 'age', label: 'Age', cell: 'int' as CellType, width: 6 },
   { key: 'mobile', label: 'Mobile Number', cell: 'text' as CellType, width: 13 },
-  { key: 'memberStatus', label: 'Member Registration Status', cell: 'text' as CellType, width: 14 },
+  { key: 'memberStatus', label: 'Person Registration Status', cell: 'text' as CellType, width: 14 },
 ];
 const MEMBER_STATUS_LABEL: Record<string, string> = { APPROVED: 'Approved', PENDING: 'Pending', REJECTED: 'Rejected', CORRECTION_REQUESTED: 'Correction requested', DRAFT: 'Draft' };
 export const linkedMember = (m: Fam['members'][number]) => ({

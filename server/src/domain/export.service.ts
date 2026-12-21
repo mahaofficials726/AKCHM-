@@ -29,7 +29,7 @@ const csvCell = (v: unknown) => {
 
 /** Flat row of the 22 fields (+ IDs, status) for member exports. */
 export const MEMBER_EXPORT_COLS: Col[] = [
-  { key: 'serialNo', label: 'Sl No.', width: 8 }, { key: 'memberCode', label: 'Member ID', width: 20 }, { key: 'applicationNo', label: 'Application No.', width: 18 },
+  { key: 'serialNo', label: 'Sl No.', width: 8 }, { key: 'memberCode', label: 'Person ID', width: 20 }, { key: 'applicationNo', label: 'Application No.', width: 18 },
   { key: 'familyCode', label: 'Family ID', width: 16 }, { key: 'fullName', label: 'Name', width: 24 }, { key: 'fatherOrHusbandName', label: 'Father / Husband name', width: 24 },
   { key: 'relationship', label: 'Relationship', width: 14 }, { key: 'mobile', label: 'Phone No.', width: 13 }, { key: 'aadhaar', label: 'Aadhaar No.', width: 16 },
   { key: 'gender', label: 'Gender', width: 9 }, { key: 'caste', label: 'Caste', width: 15 },
@@ -130,7 +130,7 @@ export class ExportService {
       ['Family ID', m.family.familyCode ?? '—'], ['Relationship to head', m.relationship?.label], ['Status', `${m.status} / ${m.authorizedStatus}${m.archivedAt ? ' (archived)' : ''}`],
     ];
     return this.pdf((doc) => {
-      doc.fontSize(16).fillColor('#101B3A').text('Member profile');
+      doc.fontSize(16).fillColor('#101B3A').text('Person profile');
       doc.fontSize(9).fillColor('#555').text(`${m.fullName} · ${m.memberCode ?? m.applicationNo} · printed ${new Date().toISOString().slice(0, 10)}`).moveDown();
       for (const [k, v] of fields) {
         const y = doc.y;

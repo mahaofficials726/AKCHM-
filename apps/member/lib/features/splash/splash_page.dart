@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,7 +25,7 @@ class SplashPage extends StatefulWidget {
   final Duration duration;
 
   /// The poster artwork.
-  static const AssetImage artwork = AssetImage('assets/images/splash.png');
+  static const AssetImage artwork = AssetImage('assets/images/splash.jpg');
 
   /// Width / height of the artwork.
   static const double artworkAspectRatio = 941 / 1671;
@@ -41,16 +43,40 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> {
   Timer? _timer;
 
+  /// Whether the first frame is being held back until the artwork is ready.
+  bool _holding = false;
+
   @override
   void initState() {
     super.initState();
+    // Keep the system launch screen up until the poster is decoded, so the
+    // app never shows an empty maroon screen first. (Not in widget tests.)
+    if (!kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST')) {
+      WidgetsBinding.instance.deferFirstFrame();
+      _holding = true;
+      // Never hold longer than this, even if decoding stalls.
+      Timer(const Duration(milliseconds: 1500), _release);
+    }
     _timer = Timer(widget.duration, () {
       if (mounted) widget.onFinished(context);
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(SplashPage.artwork, context).whenComplete(_release);
+  }
+
+  void _release() {
+    if (!_holding) return;
+    _holding = false;
+    WidgetsBinding.instance.allowFirstFrame();
+  }
+
+  @override
   void dispose() {
+    _release();
     _timer?.cancel();
     super.dispose();
   }

@@ -136,18 +136,19 @@ class PickerField<T> extends StatelessWidget {
   /// Compares items (defaults to ==).
   final bool Function(T a, T b)? isSame;
 
-  Future<void> _open(BuildContext context, FormFieldState<T> state) async {
-    final T? picked = await showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: Brand.cream,
-      builder: (_) => _PickerSheet<T>(
-        title: t(context, label),
+  Future<void> _open(BuildContext field, FormFieldState<T> state) async {
+    final RenderBox box = field.findRenderObject()! as RenderBox;
+    final Rect anchor = box.localToGlobal(Offset.zero) & box.size;
+    FocusScope.of(field).unfocus();
+    final T? picked = await Navigator.of(field).push<T>(
+      _DropdownRoute<T>(
+        anchor: anchor,
+        title: t(field, label),
         load: load,
         itemLabel: itemLabel,
         selected: value,
         isSame: isSame,
+        barrierLabel: MaterialLocalizations.of(field).modalBarrierDismissLabel,
       ),
     );
     if (picked != null) {
@@ -160,6 +161,7 @@ class PickerField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final String localizedLabel = t(context, label);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         RequiredLabel(label, required: required),
@@ -182,26 +184,28 @@ class PickerField<T> extends StatelessWidget {
                     })
                   : '$localizedLabel, $text',
               excludeSemantics: true,
-              child: InkWell(
-                borderRadius: const BorderRadius.all(Radius.circular(10)),
-                onTap: enabled ? () => _open(context, state) : null,
-                child: InputDecorator(
-                  isEmpty: value == null,
-                  decoration: brandDecoration(
-                    icon: icon,
-                    error: error,
-                    suffix: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Brand.maroon,
-                    ),
-                  ).copyWith(enabled: enabled),
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: value == null ? Brand.inkMuted : Brand.ink,
+              child: Builder(
+                builder: (BuildContext field) => InkWell(
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
+                  onTap: enabled ? () => _open(field, state) : null,
+                  child: InputDecorator(
+                    isEmpty: value == null,
+                    decoration: brandDecoration(
+                      icon: icon,
+                      error: error,
+                      suffix: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Brand.maroon,
+                      ),
+                    ).copyWith(enabled: enabled),
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: value == null ? Brand.inkMuted : Brand.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -214,15 +218,22 @@ class PickerField<T> extends StatelessWidget {
   }
 }
 
-class _PickerSheet<T> extends StatefulWidget {
-  const _PickerSheet({
+/// The choices of a [PickerField], shown in a panel anchored to the field:
+/// below it, as wide as it, or above it when there is not enough room below
+/// (the on-screen keyboard counts). Long lists scroll and get a search box.
+/// Tapping outside, Back, or choosing an item closes it.
+class _DropdownRoute<T> extends PopupRoute<T> {
+  _DropdownRoute({
+    required this.anchor,
     required this.title,
     required this.load,
     required this.itemLabel,
     required this.selected,
-    this.isSame,
+    required this.isSame,
+    required this.barrierLabel,
   });
 
+  final Rect anchor;
   final String title;
   final Future<List<T>> Function() load;
   final String Function(T item) itemLabel;
@@ -230,141 +241,256 @@ class _PickerSheet<T> extends StatefulWidget {
   final bool Function(T a, T b)? isSame;
 
   @override
-  State<_PickerSheet<T>> createState() => _PickerSheetState<T>();
+  final String barrierLabel;
+
+  @override
+  Color? get barrierColor => Colors.transparent;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 160);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return _DropdownPanel<T>(route: this);
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
+    );
+  }
 }
 
-class _PickerSheetState<T> extends State<_PickerSheet<T>> {
-  late Future<List<T>> _items = widget.load();
+class _DropdownPanel<T> extends StatefulWidget {
+  const _DropdownPanel({required this.route});
+
+  final _DropdownRoute<T> route;
+
+  @override
+  State<_DropdownPanel<T>> createState() => _DropdownPanelState<T>();
+}
+
+class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
+  late Future<List<T>> _items = widget.route.load();
   String _query = '';
 
-  bool _same(T a, T b) => widget.isSame?.call(a, b) ?? a == b;
+  static const double _rowHeight = 48;
+  static const double _searchHeight = 60;
+  static const double _gap = 6;
+
+  bool _same(T a, T b) => widget.route.isSame?.call(a, b) ?? a == b;
 
   @override
   Widget build(BuildContext context) {
-    final double maxHeight = MediaQuery.sizeOf(context).height * 0.75;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: FutureBuilder<List<T>>(
-          future: _items,
-          builder: (BuildContext context, AsyncSnapshot<List<T>> snap) {
-            final List<Widget> header = <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  widget.title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Brand.maroon,
-                  ),
-                ),
+    final _DropdownRoute<T> r = widget.route;
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double screenH = mq.size.height;
+    // Room below the field (above the keyboard, if shown) and above it
+    // (below the status bar).
+    final double below =
+        screenH -
+        mq.viewInsets.bottom -
+        mq.padding.bottom -
+        r.anchor.bottom -
+        _gap -
+        8;
+    final double above = r.anchor.top - mq.padding.top - _gap - 8;
+    return FutureBuilder<List<T>>(
+      future: _items,
+      builder: (BuildContext context, AsyncSnapshot<List<T>> snap) {
+        final List<T> all = snap.data ?? <T>[];
+        final bool search = all.length > 8;
+        final List<T> shown = _query.isEmpty
+            ? all
+            : all
+                  .where(
+                    (T e) => r
+                        .itemLabel(e)
+                        .toLowerCase()
+                        .contains(_query.toLowerCase()),
+                  )
+                  .toList();
+        final double wanted = snap.connectionState != ConnectionState.done
+            ? 96
+            : snap.hasError || all.isEmpty
+            ? 120
+            : (search ? _searchHeight : 0) +
+                  (shown.isEmpty ? 64 : shown.length * _rowHeight) +
+                  8;
+        final double desired = wanted.clamp(0.0, 320.0);
+        // Below by default; above only when below is too small and above is roomier.
+        final bool up = below < desired.clamp(0.0, 200.0) && above > below;
+        final double height = desired.clamp(
+          0.0,
+          (up ? above : below).clamp(96.0, double.infinity),
+        );
+        final Widget panel = Material(
+          color: Colors.white,
+          elevation: 8,
+          shadowColor: const Color(0x40000000),
+          borderRadius: const BorderRadius.all(Radius.circular(12)),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+              border: Border.all(color: const Color(0xFFE6CFC9)),
+            ),
+            child: _content(snap, all, shown, search),
+          ),
+        );
+        return Stack(
+          children: <Widget>[
+            Positioned(
+              left: r.anchor.left,
+              width: r.anchor.width,
+              top: up ? null : r.anchor.bottom + _gap,
+              bottom: up ? screenH - r.anchor.top + _gap : null,
+              height: height,
+              child: Semantics(
+                scopesRoute: true,
+                namesRoute: true,
+                explicitChildNodes: true,
+                label: r.title,
+                child: panel,
               ),
-            ];
-            if (snap.connectionState != ConnectionState.done) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  ...header,
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(color: Brand.maroon),
-                  ),
-                ],
-              );
-            }
-            if (snap.hasError) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                ...header,
-                Padding(
-                  padding: const EdgeInsets.all(24),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _content(
+    AsyncSnapshot<List<T>> snap,
+    List<T> all,
+    List<T> shown,
+    bool search,
+  ) {
+    final _DropdownRoute<T> r = widget.route;
+    if (snap.connectionState != ConnectionState.done) {
+      return const Center(
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.6,
+            color: Brand.maroon,
+          ),
+        ),
+      );
+    }
+    if (snap.hasError) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                t(
+                  context,
+                  'Could not load the list. Check your connection and try again.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13.5, color: Brand.ink),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _items = r.load()),
+                child: Text(t(context, 'Retry')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (all.isEmpty) {
+      return Center(
+        child: Text(
+          t(context, 'No entries yet.'),
+          style: const TextStyle(fontSize: 14, color: Brand.inkMuted),
+        ),
+      );
+    }
+    return Column(
+      children: <Widget>[
+        if (search)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: TextField(
+              onChanged: (String v) => setState(() => _query = v),
+              decoration: brandDecoration(
+                hint: t(context, 'Search'),
+                icon: Icons.search_rounded,
+              ),
+            ),
+          ),
+        Expanded(
+          child: shown.isEmpty
+              ? Center(
                   child: Text(
-                    t(
-                      context,
-                      'Could not load the list. Check your connection and try again.',
-                    ),
-                    textAlign: TextAlign.center,
+                    t(context, 'No entries yet.'),
+                    style: const TextStyle(fontSize: 14, color: Brand.inkMuted),
                   ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _items = widget.load()),
-                  child: Text(t(context, 'Retry')),
-                ),
-                const SizedBox(height: 16),
-                ],
-              );
-            }
-            final List<T> all = snap.data!;
-            final List<T> shown = _query.isEmpty
-                ? all
-                : all
-                      .where(
-                        (T e) => widget
-                            .itemLabel(e)
-                            .toLowerCase()
-                            .contains(_query.toLowerCase()),
-                      )
-                      .toList();
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ...header,
-                if (all.length > 8)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TextField(
-                      autofocus: false,
-                      onChanged: (String v) => setState(() => _query = v),
-                      decoration: brandDecoration(
-                        hint: t(context, 'Search'),
-                        icon: Icons.search_rounded,
-                      ),
-                    ),
-                  ),
-                if (all.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      t(context, 'No entries yet.'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                Flexible(
+                )
+              : Scrollbar(
                   child: ListView.builder(
-                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemExtent: _rowHeight,
                     itemCount: shown.length,
                     itemBuilder: (BuildContext context, int i) {
                       final T item = shown[i];
-                      final bool selected =
-                          widget.selected != null &&
-                          _same(item, widget.selected as T);
-                      return ListTile(
-                        title: Text(widget.itemLabel(item)),
-                        selected: selected,
-                        selectedColor: Brand.maroon,
-                        trailing: selected
-                            ? const Icon(
-                                Icons.check_rounded,
-                                color: Brand.maroon,
-                              )
-                            : null,
+                      final bool on =
+                          r.selected != null && _same(item, r.selected as T);
+                      return InkWell(
                         onTap: () => Navigator.of(context).pop(item),
+                        child: Container(
+                          color: on ? Brand.creamSelected : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  r.itemLabel(item),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: on
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: on ? Brand.maroon : Brand.ink,
+                                  ),
+                                ),
+                              ),
+                              if (on)
+                                const Icon(
+                                  Icons.check_rounded,
+                                  size: 20,
+                                  color: Brand.maroon,
+                                ),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
-              ],
-            );
-          },
         ),
-      ),
+      ],
     );
   }
 }

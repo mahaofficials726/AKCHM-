@@ -12,64 +12,82 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_backend.dart';
 
 FakeBackend _homeBackend() => FakeBackend()
-  ..on('GET', '/public/bootstrap', (_) => (200, <String, Object?>{
-    'branding': <String, Object?>{
-      'bannerLogoUrl': null,
-      'logoUrl': null,
-    },
-  }))
-  ..on('GET', '/public/home', (_) => (200, <String, Object?>{
-    'content': <String, Object?>{
-      'slides': <Map<String, Object?>>[
-        <String, Object?>{
-          'title': 'Unity · Welfare · Progress',
-          'body': 'Slide one body text.',
+  ..on(
+    'GET',
+    '/public/bootstrap',
+    (_) => (
+      200,
+      <String, Object?>{
+        'branding': <String, Object?>{'bannerLogoUrl': null, 'logoUrl': null},
+      },
+    ),
+  )
+  ..on(
+    'GET',
+    '/public/home',
+    (_) => (
+      200,
+      <String, Object?>{
+        'content': <String, Object?>{
+          'slides': <Map<String, Object?>>[
+            <String, Object?>{
+              'title': 'Unity · Welfare · Progress',
+              'body': 'Slide one body text.',
+            },
+            <String, Object?>{
+              'title': 'Together for a stronger community',
+              'body': 'Slide two body text.',
+            },
+          ],
+          'aboutPreview': 'Existing approved about description.',
+          'vision': <String, Object?>{
+            'title': 'Our Vision',
+            'body': 'Existing approved vision description.',
+          },
+          'mission': <String, Object?>{
+            'title': 'Our Mission',
+            'body': 'Existing approved mission description.',
+          },
         },
-        <String, Object?>{
-          'title': 'Together for a stronger community',
-          'body': 'Slide two body text.',
-        },
-      ],
-      'aboutPreview': 'Existing approved about description.',
-      'vision': <String, Object?>{
-        'title': 'Our Vision',
-        'body': 'Existing approved vision description.',
+        'announcements': <Map<String, Object?>>[
+          <String, Object?>{
+            'id': 'a1',
+            'title': 'Community Meet 2026',
+            'body': 'Annual community gathering details for all members.',
+            'pinned': true,
+            'publishedAt': '2026-12-14T10:00:00Z',
+            'imageUrl': null,
+          },
+          <String, Object?>{
+            'id': 'a2',
+            'title': 'Scholarship Applications Open',
+            'body': 'Eligible students may submit applications before January.',
+            'pinned': false,
+            'publishedAt': '2026-12-10T10:00:00Z',
+            'imageUrl': null,
+          },
+        ],
       },
-      'mission': <String, Object?>{
-        'title': 'Our Mission',
-        'body': 'Existing approved mission description.',
-      },
-    },
-    'announcements': <Map<String, Object?>>[
+    ),
+  )
+  ..on(
+    'GET',
+    '/public/announcements',
+    (_) => (
+      200,
       <String, Object?>{
-        'id': 'a1',
-        'title': 'Community Meet 2026',
-        'body': 'Annual community gathering details for all members.',
-        'pinned': true,
-        'publishedAt': '2026-12-14T10:00:00Z',
-        'imageUrl': null,
+        'items': <Map<String, Object?>>[
+          <String, Object?>{
+            'id': 'a1',
+            'title': 'Community Meet 2026',
+            'body': 'Annual community gathering details for all members.',
+            'pinned': true,
+            'publishedAt': '2026-12-14T10:00:00Z',
+          },
+        ],
       },
-      <String, Object?>{
-        'id': 'a2',
-        'title': 'Scholarship Applications Open',
-        'body': 'Eligible students may submit applications before January.',
-        'pinned': false,
-        'publishedAt': '2026-12-10T10:00:00Z',
-        'imageUrl': null,
-      },
-    ],
-  }))
-  ..on('GET', '/public/announcements', (_) => (200, <String, Object?>{
-    'items': <Map<String, Object?>>[
-      <String, Object?>{
-        'id': 'a1',
-        'title': 'Community Meet 2026',
-        'body': 'Annual community gathering details for all members.',
-        'pinned': true,
-        'publishedAt': '2026-12-14T10:00:00Z',
-      },
-    ],
-  }));
+    ),
+  );
 
 Future<void> _pumpHome(
   WidgetTester tester, {
@@ -151,7 +169,8 @@ void main() {
     expect(find.text('Pinned'), findsOneWidget);
     expect(find.text('Community Meet 2026'), findsOneWidget);
     expect(find.text('14 Dec 2026'), findsOneWidget);
-    expect(find.textContaining('View Details'), findsNWidgets(2));
+    // One banner card is on screen at a time; each has its own button.
+    expect(find.textContaining('View Details'), findsWidgets);
   });
 
   testWidgets('homepage announcement detail and View All work', (
@@ -202,4 +221,3 @@ void main() {
     });
   }
 }
-

@@ -63,15 +63,15 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
             newPassword: _password.text,
           );
       if (!mounted) return;
-      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      // Same top notification as the rest of the app; the overlay outlives
+      // this screen, which closes right after.
+      final OverlayState overlay = Overlay.of(context, rootOverlay: true);
+      final String text = t(
+        context,
+        'Password updated. Sign in with your new password.',
+      );
       Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Password updated. Sign in with your new password.'),
-          ),
-        );
+      showToastOn(overlay, text);
     } on ApiException catch (e) {
       if (mounted) showError(context, e);
     } finally {

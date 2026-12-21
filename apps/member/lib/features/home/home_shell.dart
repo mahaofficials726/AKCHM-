@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../profile/profile_tab.dart';
 import '../registration/my_registrations_tab.dart';
 import '../services/services_tab.dart';
@@ -84,12 +85,20 @@ class HomeShellState extends State<HomeShell> {
         ],
       ),
       bottomNavigationBar: NavigationBarTheme(
+        // Compact bar: 64 dp (Material default is 80) with the icon and its
+        // English or Kannada label centred as one unit. NavigationBar adds the
+        // Android gesture/navigation-bar inset below this height itself.
         data: NavigationBarThemeData(
+          height: 64,
           backgroundColor: Brand.maroon,
           indicatorColor: Brand.gold,
+          indicatorShape: const StadiumBorder(),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelPadding: const EdgeInsets.only(top: 2),
           labelTextStyle: WidgetStateProperty.resolveWith(
             (Set<WidgetState> s) => TextStyle(
-              fontSize: 12.5,
+              fontSize: 12,
+              height: 1.1,
               fontWeight: s.contains(WidgetState.selected)
                   ? FontWeight.w800
                   : FontWeight.w600,
@@ -98,6 +107,7 @@ class HomeShellState extends State<HomeShell> {
           ),
           iconTheme: WidgetStateProperty.resolveWith(
             (Set<WidgetState> s) => IconThemeData(
+              size: 22,
               color: s.contains(WidgetState.selected)
                   ? Brand.maroonDeep
                   : Colors.white,
@@ -114,13 +124,13 @@ class HomeShellState extends State<HomeShell> {
               label: t(context, 'Home'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.volunteer_activism_outlined),
-              selectedIcon: Icon(Icons.volunteer_activism),
+              icon: const Icon(Icons.handshake_outlined),
+              selectedIcon: const Icon(Icons.handshake_rounded),
               label: t(context, 'Services'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment),
+              icon: const Icon(Icons.assignment_outlined),
+              selectedIcon: const Icon(Icons.assignment),
               label: t(context, 'Registrations'),
             ),
             NavigationDestination(
@@ -145,11 +155,6 @@ class BrandBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String? logoUrl = ref.watch(brandLogoUrlProvider).valueOrNull;
-    const Widget fallbackLogo = Image(
-      image: Brand.logo,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-    );
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -296,21 +301,20 @@ class BrandBanner extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  // Clean admin-uploaded logo (no border box, no cropping).
+                  // The complete logo inside a circle: scaled to fit, never
+                  // cropped. The circle is centred in the masked emblem slot.
                   Positioned(
-                    left: box.maxWidth * 0.022,
-                    top: box.maxHeight * 0.08,
-                    width: box.maxWidth * 0.172,
-                    height: box.maxHeight * 0.80,
+                    left: box.maxWidth * 0.012,
+                    top: 0,
+                    width: box.maxWidth * 0.186,
+                    height: box.maxHeight,
                     child: Center(
-                      child: logoUrl == null
-                          ? fallbackLogo
-                          : Image.network(
-                              logoUrl,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.high,
-                              errorBuilder: (_, _, _) => fallbackLogo,
-                            ),
+                      child: BrandLogo(
+                        size: box.maxWidth * 0.186 < box.maxHeight * 0.86
+                            ? box.maxWidth * 0.186
+                            : box.maxHeight * 0.86,
+                        imageUrl: logoUrl,
+                      ),
                     ),
                   ),
                 ],

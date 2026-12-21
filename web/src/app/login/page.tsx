@@ -50,7 +50,7 @@ export default function LoginPage() {
         </div>
         <div className="max-w-md">
           <h2 className="font-display text-[32px] leading-10 font-extrabold">Membership registry administration</h2>
-          <p className="mt-3 text-white/75">Review applications, issue member IDs and keep family records accurate.</p>
+          <p className="mt-3 text-white/75">Review applications, issue person IDs and keep family records accurate.</p>
         </div>
         <div className="text-sm text-white/70">
           {org?.postalAddress && <p className="whitespace-pre-line">{org.postalAddress}</p>}

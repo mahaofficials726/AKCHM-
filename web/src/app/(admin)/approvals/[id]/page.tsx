@@ -61,11 +61,11 @@ function ApplicationDetail() {
         <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-success/30 bg-success/8 px-5 py-4">
           <CheckCircle2 className="size-6 text-success" />
           <div className="flex-1">
-            <p className="font-semibold">Application approved. Member ID issued.</p>
+            <p className="font-semibold">Application approved. Person ID issued.</p>
             <p className="text-sm text-muted">Family ID {issued.family?.familyCode ?? "—"}</p>
           </div>
           <span data-testid="issued-member-id" className="text-lg"><IdBadge value={issued.memberCode} /></span>
-          {can("members.read") && <Link href={`/members/${issued.id}`} className="text-sm font-semibold text-royal hover:underline">Open member record</Link>}
+          {can("members.read") && <Link href={`/members/${issued.id}`} className="text-sm font-semibold text-royal hover:underline">Open person record</Link>}
         </div>
       )}
 
@@ -87,7 +87,7 @@ function ApplicationDetail() {
             <RecordMeta m={a} />
           </Card>
           <Card title="Family">
-            <p className="mb-3 text-sm">{a.family?.familyCode ? <IdBadge value={a.family.familyCode} /> : <span className="text-muted">Family ID is issued when the first member is approved.</span>}</p>
+            <p className="mb-3 text-sm">{a.family?.familyCode ? <IdBadge value={a.family.familyCode} /> : <span className="text-muted">Family ID is issued when the first person is approved.</span>}</p>
             <ul className="divide-y divide-line">
               {(a.familyMembers ?? []).map((x) => (
                 <li key={x.id} className="flex items-center justify-between gap-2 py-2 text-sm">
@@ -104,14 +104,14 @@ function ApplicationDetail() {
         open={dialog === "approve"}
         onClose={() => setDialog(null)}
         title={`Approve application ${name}?`}
-        body="Approval issues the permanent Member ID (and the Family ID if this is the family's first approved member). IDs never change once issued."
+        body="Approval issues the permanent Person ID (and the Family ID if this is the family's first approved person). IDs never change once issued."
         reason
         reasonLabel="Note (optional)"
         confirmLabel="Approve application"
         onConfirm={async (note) => {
           const m = await api<Member>(`/approvals/${a.id}/approve`, { body: { note: note || undefined } });
           setIssued(m);
-          toast(`Application approved. Member ID ${m.memberCode}`);
+          toast(`Application approved. Person ID ${m.memberCode}`);
           reload();
         }}
       />

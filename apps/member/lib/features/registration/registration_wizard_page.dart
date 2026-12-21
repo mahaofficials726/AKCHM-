@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/notices.dart';
+import '../../shared/validators.dart';
 import '../../shared/widgets/brand_button.dart';
 import '../../shared/widgets/form_widgets.dart';
 import '../profile/profile_repository.dart';
@@ -268,7 +269,9 @@ class _RegistrationWizardPageState
             (!(need('mobile') || f.isSelf) || f.mobile.length == 10);
       case 1:
         return (!need('email') || f.email.isNotEmpty) &&
-            (!need('aadhaar') || f.aadhaar.isNotEmpty) &&
+            (_resubmit ||
+                (f.aadhaar.isNotEmpty &&
+                    Validators.aadhaar(f.aadhaar) == null)) &&
             (!need('postalAddress') || f.postalAddress.trim().isNotEmpty);
       case 2:
         return (!need('casteCategoryId', fallback: true) ||
@@ -399,6 +402,7 @@ class _RegistrationWizardPageState
       accountName: profile.account.displayName,
       resubmit: _resubmit,
       update: _update,
+      refreshConfig: () => ref.refresh(registrationConfigProvider.future),
     );
     final String title = _step == _reviewStep
         ? t(context, 'Review & Submit')

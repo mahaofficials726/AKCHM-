@@ -2,7 +2,7 @@
 export const MODULES = [
   { key: 'dashboard', label: 'Dashboard' },
   { key: 'approvals', label: 'Approvals' },
-  { key: 'members', label: 'Member Management' },
+  { key: 'members', label: 'Person Management' },
   { key: 'registrations', label: 'Registrations' },
   { key: 'families', label: 'Family Management' },
   { key: 'reports', label: 'Reports' },
@@ -47,7 +47,7 @@ export const DEFAULT_ROLES: { key: string; name: string; description: string; pe
   { key: 'SUPER_ADMIN', name: 'Super Admin', description: 'Full access. Protected system role.', perms: ALL_PERMS },
   { key: 'ADMINISTRATOR', name: 'Administrator', description: 'Runs the organisation; cannot delete roles or manage the Super Admin role.', perms: ALL_PERMS.filter((p) => p !== 'roles.delete') },
   {
-    key: 'REGISTRATION_OFFICER', name: 'Registration Officer', description: 'Registers members and decides applications.',
+    key: 'REGISTRATION_OFFICER', name: 'Registration Officer', description: 'Registers people and decides applications.',
     perms: [...of('dashboard', 'read'), ...of('registrations', 'create', 'read', 'update', 'delete'), ...of('approvals', 'read', 'approve', 'reject', 'update'), ...of('members', 'read', 'update'), ...of('families', 'read')],
   },
   {

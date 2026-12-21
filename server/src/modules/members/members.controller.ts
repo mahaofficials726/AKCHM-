@@ -37,7 +37,7 @@ export class MembersController {
     if (include && !sens) throw forbidden('Including Aadhaar numbers needs the "view sensitive fields" permission.', { required: ['members.viewSensitive'] });
     const where = memberWhere(pickMemberFilters(q as never), sens, { status: 'APPROVED' });
     const items = await this.read.many(where, memberOrder(q.sort, q.dir, ['serialNo', 'asc']), include);
-    await this.audit.log(u.actor, 'members.export', 'Member', null, `Exported ${items.length} members as ${q.format}${include ? ' (with Aadhaar)' : ''}`, { after: { filters: pickMemberFilters(q as never) } });
+    await this.audit.log(u.actor, 'members.export', 'Member', null, `Exported ${items.length} people as ${q.format}${include ? ' (with Aadhaar)' : ''}`, { after: { filters: pickMemberFilters(q as never) } });
     await this.exp.send(res, q.format, 'members', 'Members', `${items.length} records · exported by ${u.name}`, MEMBER_EXPORT_COLS, items.map((m) => flattenMember(m, include)));
   }
 
@@ -61,8 +61,8 @@ export class MembersController {
   @Patch(':id/authorized-status') @RequirePermission('members.update')
   async authorized(@Param('id') id: string, @Body() b: AuthorizedStatusDto, @CurrentUser() u: AuthUser) {
     const m = await this.prisma.member.findUnique({ where: { id } });
-    if (!m) throw notFound('Member');
-    if (m.status !== 'APPROVED') throw conflict('Only approved members have an authorized status.');
+    if (!m) throw notFound('Person');
+    if (m.status !== 'APPROVED') throw conflict('Only approved people have an authorized status.');
     if (m.authorizedStatus !== b.authorizedStatus) {
       await this.prisma.$transaction([
         this.prisma.member.update({ where: { id }, data: { authorizedStatus: b.authorizedStatus } }),
@@ -81,8 +81,8 @@ export class MembersController {
 
   private async setArchived(id: string, on: boolean, reason: string | undefined, u: AuthUser) {
     const m = await this.prisma.member.findUnique({ where: { id } });
-    if (!m) throw notFound('Member');
-    if (on === !!m.archivedAt) throw conflict(on ? 'This member is already archived.' : 'This member is not archived.');
+    if (!m) throw notFound('Person');
+    if (on === !!m.archivedAt) throw conflict(on ? 'This person is already archived.' : 'This person is not archived.');
     await this.prisma.$transaction([
       this.prisma.member.update({ where: { id }, data: { archivedAt: on ? new Date() : null, archiveReason: on ? reason ?? null : null } }),
       this.prisma.memberHistory.create({ data: { memberId: id, action: on ? 'ARCHIVED' : 'UNARCHIVED', reason, actorId: u.id, actorName: u.name } }),
@@ -93,7 +93,7 @@ export class MembersController {
 
   @Get(':id/history') @RequirePermission('members.read')
   async history(@Param('id') id: string) {
-    if (!(await this.prisma.member.findUnique({ where: { id }, select: { id: true } }))) throw notFound('Member');
+    if (!(await this.prisma.member.findUnique({ where: { id }, select: { id: true } }))) throw notFound('Person');
     const [h, a] = await Promise.all([
       this.prisma.memberHistory.findMany({ where: { memberId: id } }),
       this.prisma.approvalHistory.findMany({ where: { memberId: id } }),

@@ -53,6 +53,9 @@ abstract final class Brand {
   /// The organisation emblem shown in the top corner; 1024 x 1280.
   static const AssetImage logo = AssetImage('assets/images/org_logo.jpg');
 
+  /// The emblem's own background maroon; fills the circle around [logo].
+  static const Color logoBackground = Color(0xFF8E0D12);
+
   /// Width / height of [logo].
   static const double logoAspectRatio = 1024 / 1280;
 

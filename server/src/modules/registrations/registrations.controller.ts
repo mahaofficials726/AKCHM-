@@ -136,7 +136,7 @@ export class RegistrationsController {
     try {
       dto = await validationPipe.transform({ familyId: p.familyId ?? d.familyId ?? undefined, members: p.members ?? [], directApproval: b.directApproval, draftId: d.id }, { type: 'body', metatype: RegisterDto });
     } catch (e) { throw e; }
-    if (!dto.members.length) throw invalid({ members: 'Add at least one member.' });
+    if (!dto.members.length) throw invalid({ members: 'Add at least one person.' });
     return this.created(await this.reg.register(dto, this.submitter(u)), u);
   }
 

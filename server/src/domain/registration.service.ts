@@ -103,7 +103,7 @@ export class RegistrationService {
     const hash = aadhaarHash(raw);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${hash}))`;
     const clash = await tx.member.findFirst({ where: { aadhaarHash: hash, status: { not: 'REJECTED' }, ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { id: true } });
-    if (clash) throw conflict('A member with this Aadhaar number is already registered.', { fields: { [field]: 'Already registered.' } });
+    if (clash) throw conflict('A person with this Aadhaar number is already registered.', { fields: { [field]: 'Already registered.' } });
   }
 
   /** Maps merged values onto Prisma columns. */
@@ -161,8 +161,8 @@ export class RegistrationService {
   // ───────────── create ─────────────
 
   async register(req: RegistrationRequest, by: Submitter) {
-    if (!req.members?.length) throw invalid({ members: 'Add at least one member.' });
-    if (req.members.length > 30) throw invalid({ members: 'At most 30 members per registration.' });
+    if (!req.members?.length) throw invalid({ members: 'Add at least one person.' });
+    if (req.members.length > 30) throw invalid({ members: 'At most 30 people per registration.' });
     const direct = req.directApproval ?? by.canDirectApprove;
     if (direct && !by.canDirectApprove) throw forbidden('You are not allowed to approve registrations directly.', { required: ['registrations.directApproval'] });
 
@@ -175,15 +175,15 @@ export class RegistrationService {
         const f = await tx.family.findUnique({ where: { id: req.familyId }, include: { members: { where: { isHead: true, status: { not: 'REJECTED' } }, select: { id: true } } } });
         if (!f) throw notFound('Family');
         const count = await tx.member.count({ where: { familyId: f.id, status: { not: 'REJECTED' } } });
-        if (count + req.members.length > 99) throw conflict('A family can have at most 99 members.');
+        if (count + req.members.length > 99) throw conflict('A family can have at most 99 people.');
         existingHead = f.members.length > 0;
         family = f;
       }
       const heads = req.members.map((m, i) => (m.isHead ? i : -1)).filter((i) => i >= 0);
       const errors: Record<string, string> = {};
-      if (!req.familyId && heads.length !== 1) errors.members = 'Mark exactly one member as the head of the family.';
+      if (!req.familyId && heads.length !== 1) errors.members = 'Mark exactly one person as the head of the family.';
       if (req.familyId && existingHead && heads.length) errors[`members.${heads[0]}.isHead`] = 'This family already has a head.';
-      if (req.familyId && !existingHead && heads.length > 1) errors.members = 'Only one member can be the head of the family.';
+      if (req.familyId && !existingHead && heads.length > 1) errors.members = 'Only one person can be the head of the family.';
 
       const fulls: Full[] = [];
       const seenAadhaar = new Map<string, number>();
@@ -194,7 +194,7 @@ export class RegistrationService {
         Object.assign(errors, await this.validateMember(tx, full, isHead, opts, `members.${i}.`));
         if (full.aadhaar) {
           const h = aadhaarHash(String(full.aadhaar));
-          if (seenAadhaar.has(h)) errors[`members.${i}.aadhaar`] = `Same Aadhaar as member ${seenAadhaar.get(h)! + 1}.`;
+          if (seenAadhaar.has(h)) errors[`members.${i}.aadhaar`] = `Same Aadhaar as person ${seenAadhaar.get(h)! + 1}.`;
           seenAadhaar.set(h, i);
         }
         full.isHead = isHead;
@@ -233,7 +233,7 @@ export class RegistrationService {
       if (req.draftId) await tx.registrationDraft.deleteMany({ where: { id: req.draftId } });
       const fam = await tx.family.findUniqueOrThrow({ where: { id: family!.id }, select: { id: true, familyCode: true, familySerial: true } });
       await this.audit.log(by.actor, 'registration.create', 'Family', fam.id,
-        `Registered ${created.length} member(s)${req.familyId ? ' into an existing family' : ' in a new family'}${direct ? ' with direct approval' : ''}`,
+        `Registered ${created.length} person(s)${req.familyId ? ' into an existing family' : ' in a new family'}${direct ? ' with direct approval' : ''}`,
         { after: { memberIds: created, familyCode: fam.familyCode, direct } }, tx);
       return { family: fam, memberIds: created, directlyApproved: direct };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 30000 });
@@ -256,7 +256,7 @@ export class RegistrationService {
   /** Applies a partial edit, validates the merged record, writes one history row per changed field. */
   async applyEdit(tx: Tx, memberId: string, input: MemberInputDto, actor: Actor, action = 'EDIT') {
     const row = await tx.member.findUnique({ where: { id: memberId } });
-    if (!row) throw notFound('Member');
+    if (!row) throw notFound('Person');
     if (input.isHead !== undefined && input.isHead !== row.isHead) throw invalid({ isHead: 'The head of the family cannot be changed here.' });
     const opts = await this.options(tx);
     const full = this.merge(this.toFull(row), input);

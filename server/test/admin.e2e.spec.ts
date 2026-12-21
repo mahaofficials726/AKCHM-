@@ -12,7 +12,7 @@ beforeAll(async () => { c = await setup(); });
 afterAll(async () => { await c.app.close(); });
 
 describe('1. Admin registration (Data Entry Operator)', () => {
-  it('creates a new family with two members, PENDING, serial numbers and computed age', async () => {
+  it('creates a new family with two people, PENDING, serial numbers and computed age', async () => {
     const anekal = await c.ids.loc('BENG', 'Anekal', 'Bannerghatta', 'Bannerghatta');
     const res = await c.http().post(`${API}/registrations`).set(auth(c.tokens.deo)).send({
       members: [
@@ -79,7 +79,7 @@ describe('1. Admin registration (Data Entry Operator)', () => {
 });
 
 describe('2. Application approval issues IDs', () => {
-  it('approves the head: Family ID + Member ID in BENG-ANEK-0001-01 format', async () => {
+  it('approves the head: Family ID + Person ID in BENG-ANEK-0001-01 format', async () => {
     const q = await c.http().get(`${API}/approvals`).set(auth(c.tokens.officer)).expect(200);
     expect(q.body.items.map((x: { id: string }) => x.id)).toContain(ids.head1);
     const det = await c.http().get(`${API}/approvals/${ids.head1}`).set(auth(c.tokens.officer)).expect(200);
@@ -127,7 +127,7 @@ describe('2. Application approval issues IDs', () => {
   });
 });
 
-describe('3. Member editing', () => {
+describe('3. Person editing', () => {
   it('edits fields and writes one history row per changed field', async () => {
     const res = await c.http().patch(`${API}/members/${ids.head1}`).set(auth(c.tokens.officer)).send({ fullName: 'Ramesh K Head', remarks: 'edited', ownBuilding: true }).expect(200);
     expect(res.body.fullName).toBe('Ramesh K Head');
@@ -154,7 +154,7 @@ describe('3. Member editing', () => {
     await c.http().post(`${API}/members/${ids.spouse1}/unarchive`).set(auth(c.tokens.admin)).send({}).expect(200);
   });
 
-  it('searches members by serial no, member ID, family ID, father name, mobile and location', async () => {
+  it('searches people by serial no, person ID, family ID, father name, mobile and location', async () => {
     const m = (await c.http().get(`${API}/members/${ids.head1}`).set(auth(c.tokens.viewer)).expect(200)).body;
     const anekal = await c.ids.loc('BENG', 'Anekal', 'Bannerghatta', 'Bannerghatta');
     const qs = [`serialNo=${m.serialNo}`, 'memberCode=BENG-ANEK-0001-01', 'familyCode=BENG-ANEK-0001', `fatherOrHusbandName=${encodeURIComponent(m.fatherOrHusbandName)}`, `mobile=${m.mobile}`,
@@ -223,7 +223,7 @@ describe('5. Family search on different fields', () => {
 });
 
 describe('6–7. Reports: age/gender, district/village', () => {
-  it('male members aged 25–45 in a district+village grouped by occupation', async () => {
+  it('male people aged 25–45 in a district+village grouped by occupation', async () => {
     const anekal = await c.ids.loc('BENG', 'Anekal', 'Bannerghatta', 'Bannerghatta');
     const r = await c.http().post(`${API}/reports/query`).set(auth(c.tokens.viewer)).send({
       columns: ['memberCode', 'fullName', 'age', 'gender', 'occupation', 'presentVillage'],
@@ -236,7 +236,7 @@ describe('6–7. Reports: age/gender, district/village', () => {
     expect(r.body.groups[0].key).toHaveProperty('occupation');
   });
 
-  it('gender and age-band group totals match approved members', async () => {
+  it('gender and age-band group totals match approved people', async () => {
     const g = await c.http().post(`${API}/reports/query`).set(auth(c.tokens.viewer)).send({ groupBy: ['gender'], columns: ['fullName'] }).expect(200);
     const approved = await c.prisma.member.count({ where: { status: 'APPROVED', archivedAt: null } });
     expect(g.body.total).toBe(approved);
@@ -245,7 +245,7 @@ describe('6–7. Reports: age/gender, district/village', () => {
     expect(a.body.groups.every((x: { label: string }) => x.label === '0-17')).toBe(true);
   });
 
-  it('district-wise and village-wise family report (family ID, head, total members)', async () => {
+  it('district-wise and village-wise family report (family ID, head, total people)', async () => {
     const d = await c.http().post(`${API}/reports/query`).set(auth(c.tokens.viewer)).send({ groupBy: ['presentDistrict'] }).expect(200);
     expect(d.body.groups.map((x: { label: string }) => x.label)).toEqual(expect.arrayContaining(['Bengaluru Urban', 'Mandya', 'Mysuru']));
     const v = await c.http().post(`${API}/reports/query`).set(auth(c.tokens.viewer)).send({ entity: 'families', columns: ['familyCode', 'headName', 'memberCount'], groupBy: ['village'] }).expect(200);
@@ -264,11 +264,11 @@ describe('6–7. Reports: age/gender, district/village', () => {
 describe('8. Excel and CSV exports', () => {
   const bin = (res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: null, b: Buffer) => void) => { const chunks: Buffer[] = []; res.on('data', (x) => chunks.push(x!)); res.on('end', () => cb(null, Buffer.concat(chunks))); };
 
-  it('members CSV and XLSX with permission check and audit row', async () => {
+  it('people CSV and XLSX with permission check and audit row', async () => {
     const csv = await c.http().get(`${API}/members/export?format=csv&familyCode=BENG-ANEK-0001`).set(auth(c.tokens.super)).expect(200);
     expect(csv.headers['content-type']).toMatch(/text\/csv/);
     expect(csv.headers['content-disposition']).toMatch(/attachment; filename="members-.*\.csv"/);
-    expect(csv.text).toContain('Member ID');
+    expect(csv.text).toContain('Person ID');
     expect(csv.text).toContain('BENG-ANEK-0001-01');
     expect(csv.text).not.toContain(withVerhoeff('23456789012')); // no Aadhaar unless includeSensitive
     const withA = await c.http().get(`${API}/members/export?format=csv&familyCode=BENG-ANEK-0001&includeSensitive=true`).set(auth(c.tokens.super)).expect(200);
@@ -279,7 +279,7 @@ describe('8. Excel and CSV exports', () => {
     expect(await c.prisma.auditLog.count({ where: { action: 'members.export' } })).toBeGreaterThanOrEqual(3);
   });
 
-  it('families (filtered, all members, single) and report exports', async () => {
+  it('families (filtered, all people, single) and report exports', async () => {
     const f = await c.http().get(`${API}/families/export?format=csv&districtId=${(await c.ids.loc('BENG', 'Anekal')).districtId}`).set(auth(c.tokens.admin)).expect(200);
     expect(f.text).toContain('BENG-ANEK-0001');
     const fm = await c.http().get(`${API}/families/export?format=xlsx&scope=members`).set(auth(c.tokens.admin)).buffer(true).parse(bin).expect(200);
@@ -289,7 +289,7 @@ describe('8. Excel and CSV exports', () => {
     const rep = await c.http().post(`${API}/reports/export`).set(auth(c.tokens.admin)).send({ format: 'xlsx', groupBy: ['gender'] }).buffer(true).parse(bin).expect(200);
     expect((rep.body as Buffer).subarray(0, 2).toString()).toBe('PK');
     const repCsv = await c.http().get(`${API}/reports/export?format=csv&query=${encodeURIComponent(JSON.stringify({ columns: ['memberCode', 'fullName'] }))}`).set(auth(c.tokens.admin)).expect(200);
-    expect(repCsv.text.split('\r\n')[0]).toContain('Member ID');
+    expect(repCsv.text.split('\r\n')[0]).toContain('Person ID');
     await c.http().get(`${API}/families/export?format=csv`).set(auth(c.tokens.viewer)).expect(403);
     await c.http().post(`${API}/reports/export`).set(auth(c.tokens.viewer)).send({ format: 'csv' }).expect(403);
     const pdf = await c.http().get(`${API}/members/${ids.head1}/print`).set(auth(c.tokens.viewer)).buffer(true).parse(bin).expect(200);

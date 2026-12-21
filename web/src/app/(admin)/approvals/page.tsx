@@ -35,7 +35,7 @@ function Approvals() {
   };
   return (
     <>
-      <PageHeader title="Approvals" subtitle="Review applications, approve to issue the Member ID, or return them with a reason." crumbs={[{ label: "Approvals" }]} />
+      <PageHeader title="Approvals" subtitle="Review applications, approve to issue the Person ID, or return them with a reason." crumbs={[{ label: "Approvals" }]} />
       <div className="mb-4">
         <Tabs
           label="Approval queues"
@@ -113,7 +113,7 @@ function DecisionLog() {
       <FilterBar
         q={ls.q}
         onQ={ls.setQ}
-        placeholder="Search member name, application no. or Member ID"
+        placeholder="Search person name, application no. or Person ID"
         filters={ls.filters}
         onFilters={ls.setFilters}
         actions={<div className="w-52"><Select aria-label="Decision" placeholder="All decisions" value={ls.filters.action ?? ""} onChange={(e) => ls.setFilters({ ...ls.filters, action: e.target.value })} options={["SUBMITTED", "RESUBMITTED", "APPROVED", "DIRECT_APPROVED", "REJECTED", "CORRECTION_REQUESTED"].map((a) => ({ value: a, label: a === "CORRECTION_REQUESTED" ? "Returned for correction" : a.charAt(0) + a.slice(1).toLowerCase().replace("_", " ") }))} /></div>}
@@ -135,8 +135,8 @@ function DecisionLog() {
         columns={[
           { key: "createdAt", header: "Date", cell: (r) => fmtDateTime(r.createdAt) },
           { key: "action", header: "Decision", cell: (r) => <StatusBadge status={r.action} /> },
-          { key: "member", header: "Member", cell: (r) => <span className="font-semibold">{r.member.fullName}</span> },
-          { key: "id", header: "Member ID / application", cell: (r) => (r.member.memberCode ? <IdBadge value={r.member.memberCode} /> : <span className="num text-muted">{r.member.applicationNo}</span>) },
+          { key: "member", header: "Person", cell: (r) => <span className="font-semibold">{r.member.fullName}</span> },
+          { key: "id", header: "Person ID / application", cell: (r) => (r.member.memberCode ? <IdBadge value={r.member.memberCode} /> : <span className="num text-muted">{r.member.applicationNo}</span>) },
           { key: "reviewer", header: "Reviewer", cell: (r) => r.reviewer?.name ?? "—" },
           { key: "reason", header: "Reason", cell: (r) => <span className="line-clamp-2 max-w-sm whitespace-normal">{r.reason ?? "—"}</span> },
         ]}

@@ -97,11 +97,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 /// Opens picker [key] and chooses [item].
 Future<void> _pick(WidgetTester tester, String key, String item) async {
   await _tap(tester, _key(key));
-  await tester.tap(
-    find
-        .descendant(of: find.byType(BottomSheet), matching: find.text(item))
-        .last,
-  );
+  // The list opens as a dropdown anchored under the field.
+  await tester.tap(find.text(item).last);
   await tester.pumpAndSettle();
 }
 
@@ -172,10 +169,13 @@ void main() {
       await _pumpApp(tester, saved: _signedIn, backend: backend);
       await _finishSplash(tester);
       await _tap(tester, find.text('Profile').last);
+      // This account already saved an address, so the header shows the name
+      // and the mobile number, with no registration status.
       expect(find.text('+91 9845012301'), findsOneWidget);
-      expect(find.text('Registration Status: Not Registered'), findsOneWidget);
+      expect(find.text('Not Registered'), findsNothing);
+      expect(find.textContaining('Registration Status'), findsNothing);
 
-      await _tap(tester, find.text('Complete Profile'));
+      await _tap(tester, find.text('Edit Profile'));
       expect(find.text('9845012301'), findsNothing);
       expect(find.text('+91 9845012301'), findsOneWidget);
       await _enter(tester, 'profileDisplayName', 'Asha Updated');
@@ -183,8 +183,9 @@ void main() {
       await _tap(tester, find.text('Save Changes'));
 
       expect(find.text('Asha Updated'), findsOneWidget);
+      // After saving: only the updated name and the mobile number.
       expect(find.text('+91 9845012301'), findsOneWidget);
-      expect(find.text('Registration Status: Not Registered'), findsOneWidget);
+      expect(find.text('Not Registered'), findsNothing);
       final Map<String, dynamic> sent =
           backend.callsTo('PATCH', '/me').single.body! as Map<String, dynamic>;
       expect(sent, containsPair('displayName', 'Asha Updated'));
@@ -201,7 +202,7 @@ void main() {
       );
       await _finishSplash(tester);
       await _tap(tester, find.text('ಪ್ರೊಫೈಲ್').last);
-      expect(find.text('ನೋಂದಣಿ ಸ್ಥಿತಿ: ನೋಂದಾಯಿಸಲಾಗಿಲ್ಲ'), findsOneWidget);
+      expect(find.text('ನೋಂದಾಯಿಸಲಾಗಿಲ್ಲ'), findsOneWidget);
       expect(find.text('+91 9845012301'), findsOneWidget);
 
       await _tap(tester, find.text('ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ'));
@@ -487,7 +488,13 @@ void main() {
       await _enter(tester, 'field-aadhaar', badAadhaar);
       await _tap(tester, _next);
       expect(find.text('This is not a valid Aadhaar number'), findsOneWidget);
-      await _enter(tester, 'field-aadhaar', '');
+      await _enter(
+        tester,
+        'field-aadhaar',
+        <String>[
+          for (int d = 0; d < 10; d++) '23412341234$d',
+        ].firstWhere(Validators.verhoeffValid),
+      );
       await _enter(tester, 'field-postalAddress', '12, 1st Main, Attibele');
       await _enter(tester, 'field-pincode', '562107');
       await _tap(tester, _next);

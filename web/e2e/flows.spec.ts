@@ -39,20 +39,20 @@ test.describe.serial("admin flows", () => {
     await expect(page).toHaveURL(/\/login\?next=%2Fmembers/);
     await login(page, "super", "/members");
     await expect(page).toHaveURL(/\/members/);
-    await expect(page.getByRole("heading", { name: "Member Management" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Person Management" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Approvals", "Member Management", "Registrations", "Family Management", "Reports", "Roles & Permissions", "Settings"]);
+    await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Approvals", "Person Management", "Registrations", "Family Management", "Reports", "Roles & Permissions", "Settings"]);
   });
 
-  test("admin registration with two members, then approval issues a Member ID", async ({ page }) => {
+  test("admin registration with two people, then approval issues a Person ID", async ({ page }) => {
     await login(page);
     await page.goto("/registrations/new");
-    await page.getByRole("button", { name: "Continue to members" }).click();
+    await page.getByRole("button", { name: "Continue to people" }).click();
     await fillMember(page, HEAD, true);
-    await page.getByRole("button", { name: "Add another member" }).click();
+    await page.getByRole("button", { name: "Add another person" }).click();
     await fillMember(page, SPOUSE, false);
     await page.getByRole("button", { name: "Review registration" }).click();
-    await expect(page.getByRole("table", { name: "Members to register" }).getByText(SPOUSE)).toBeVisible();
+    await expect(page.getByRole("table", { name: "People to register" }).getByText(SPOUSE)).toBeVisible();
     // Super admin holds direct approval; untick it so the application goes through Approvals.
     await page.getByLabel(/Approve directly/).uncheck();
     await page.getByRole("button", { name: "Submit for approval" }).click();
@@ -71,15 +71,15 @@ test.describe.serial("admin flows", () => {
     await expect(page.getByRole("heading", { name: "Approval history" }).locator("xpath=ancestor::section").getByText("Approved", { exact: true })).toBeVisible();
   });
 
-  test("member edit saves a changed field", async ({ page }) => {
+  test("person edit saves a changed field", async ({ page }) => {
     await login(page);
     await page.goto(`/members?q=${encodeURIComponent(HEAD)}`);
     await page.getByRole("link", { name: HEAD }).click();
-    await page.getByRole("link", { name: "Edit member" }).click();
+    await page.getByRole("link", { name: "Edit person" }).click();
     await page.getByLabel("12. Gotra / bedagu").fill("Bharadwaja");
     await page.getByLabel("22. Remarks").fill("Edited by e2e");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("Member details saved")).toBeVisible();
+    await expect(page.getByText("Person details saved")).toBeVisible();
     await expect(page.getByText("Bharadwaja")).toBeVisible();
     await page.getByRole("tab", { name: "History" }).click();
     await expect(page.getByText(/Gotra/i).first()).toBeVisible();
@@ -100,7 +100,7 @@ test.describe.serial("admin flows", () => {
     await expect(page.getByRole("link", { name: HEAD })).toBeVisible();
 
     await page.getByRole("link", { name: HEAD }).click();
-    await expect(page.getByRole("table", { name: "Family members" }).getByText(SPOUSE)).toBeVisible();
+    await expect(page.getByRole("table", { name: "People in the family" }).getByText(SPOUSE)).toBeVisible();
   });
 
   // Reports acceptance tests live in e2e/reports.spec.ts (docs/12-REPORTS-SPEC.md).
@@ -120,19 +120,19 @@ test.describe.serial("admin flows", () => {
     await page.goto("/families");
     await page.getByRole("button", { name: /^Export/ }).click();
     const dl = page.waitForEvent("download");
-    await page.getByRole("menuitem", { name: "All members of these families to CSV" }).click();
+    await page.getByRole("menuitem", { name: "All people of these families to CSV" }).click();
     expect((await dl).suggestedFilename()).toContain(".csv");
   });
 
   test("viewer sees read-only UI and the server refuses a write", async ({ page }) => {
     await login(page, "viewer");
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Member Management", "Family Management", "Reports"]);
+    await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Person Management", "Family Management", "Reports"]);
     await page.goto("/members");
     await page.locator("tbody tr").first().getByRole("link").first().click();
     await page.waitForURL(/\/members\/c/);
     await expect(page.getByRole("button", { name: /Print member information/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Edit member" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Edit person" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Archive" })).toHaveCount(0);
     const id = page.url().split("/").pop();
     await page.goto("/settings");

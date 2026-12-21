@@ -264,7 +264,7 @@ Same filters as list. `scope=families` (default): one row per family (list colum
 
 Spec: `docs/12-REPORTS-SPEC.md`. One validated configuration drives the preview and both exports.
 
-Permissions: `reports.read` view page (metadata, templates, field options) · `reports.create` run a report · `reports.export` export Excel **and** CSV (one grant covers both formats; no separate per-format codes) · `reports.viewSensitive` Aadhaar column/filter · `families.read` family report (run + export). Migration `20261214120000_reports_indexes_permissions` granted `reports.create` to every role that already had `reports.read`.
+Permissions: `reports.read` view page (metadata, templates, field options) · `reports.create` run a report · `reports.export` export Excel **and** CSV (one grant covers both formats; no separate per-format codes) · `reports.viewSensitive` masked Aadhaar column / exact-number Aadhaar filter · `families.read` family report (run + export). Migration `20261214120000_reports_indexes_permissions` granted `reports.create` to every role that already had `reports.read`.
 
 ### Report configuration (body of run / export)
 ```json
@@ -281,7 +281,7 @@ Permissions: `reports.read` view page (metadata, templates, field options) · `r
 - Max 3 grouping levels (UI uses 2); groups → `{ key, label, count, memberTotal? }`; overall total = `total`.
 
 ### GET /reports/metadata — `reports.read`
-Categories A–F (the 34 named fields) + G (other real registration fields) for members; H family fields, member filter categories, sorts, groupings, default columns/sort, default age groups, export variants, and `permissions {view, run, export, viewSensitive, families}`. Aadhaar is omitted without `reports.viewSensitive`.
+Categories A–F (the 34 named fields) + G (other real registration fields) for members; H family fields, member filter categories, sorts, groupings, default columns/sort, default age groups, export variants, and `permissions {view, run, export, viewSensitive, families}`. Aadhaar is omitted without `reports.viewSensitive`; with it, the column is "Aadhaar Number (masked)".
 ### GET /reports/templates — `reports.read`
 `{ categories: [{ key, label, templates: [{ key, label, entity, columns, groupBy, conditions, combinator, sort }] }] }` (27 templates, spec §5).
 ### GET /reports/field-options?field=&entity=&parent= — `reports.read`
@@ -292,7 +292,13 @@ Categories A–F (the 34 named fields) + G (other real registration fields) for 
 Body = configuration (+ `variant: summary|members|complete` and optional `memberColumns` for family reports). Streams **all** matching rows in preview order, ignoring `page`. Headers: `Content-Disposition: attachment; filename="member-report-YYYY-MM-DD.xlsx"` (`family-<variant>-report-…`), `X-Report-Total`.
 - XLSX: sheet 1 data (frozen header, numbers as numbers, dates as dates `dd-mm-yyyy`), "Group totals" (with Overall total) when grouped, "Report details" (filters, sort, user, time).
 - CSV: UTF-8 with BOM, CRLF, RFC 4180 quoting. Text cells starting with `= + - @ tab CR` are prefixed with `'` (both formats).
-- Aadhaar only if the column is selected and the user has `reports.viewSensitive`. Audit: `reports.export` row (config with sensitive values redacted, row count) and `reports.viewSensitive` when Aadhaar is included.
+- Reports never contain the complete Aadhaar number: the column (selected, with `reports.viewSensitive`) holds `XXXX XXXX 1234`. Audit: `reports.export` row (config with sensitive values redacted, row count) and `reports.viewSensitive` when Aadhaar is included.
+
+### Analytics — `GET /reports/analytics/*`
+Query = the common member filters (§ above: name, father/husband, mobile, gender, caste, age range, date of birth, gotra, native and present district/taluk/GP/village, qualification, occupation, marital status, agriculture land, own site, own building, RD number, postal address, `q`, …). `status` defaults to `APPROVED`; `status=ALL_SUBMITTED` means approved + pending + correction requested + rejected. Aadhaar never appears, and an `aadhaar` filter → 403.
+- `GET /reports/analytics/summary` — `reports.create` → `{ totals: { persons, familyHeads, families }, byGender, byCaste, byEducation, byOccupation, byMaritalStatus, byDistrict, byTaluk, byAgeBand }`; items `{ id, code?, label, count }` (taluk items add `district`, `districtId`; age bands add `ageMin`, `ageMax`). `id` is the filter value for drill-down; each breakdown sums to `totals.persons`.
+- `GET /reports/analytics/persons?page&pageSize&sort=serialNo|fullName|age|memberCode&dir` — `reports.create` → paged `{ items: [{ id, serialNo, fullName, fatherOrHusbandName, mobile, gender, caste, age, nativeDistrict, nativeTaluk, presentDistrict, presentTaluk, education, occupation, maritalStatus, familyCode, memberCode, isHead, status }], total, page, pageSize }`.
+- `GET /reports/analytics/export?format=xlsx|csv|pdf&breakdown=none|district|taluk|caste|occupation|education|gender|marital&inline=true|false` — `reports.export`. All matching persons (not one page). With a breakdown, rows are grouped by it and XLSX/PDF add the per-group totals. `inline=true` opens the PDF in the browser for printing. Audit: `reports.export` row with filters and count.
 
 ### Legacy (kept for older clients)
 `GET /reports/catalogue` (`reports.read`), `POST /reports/query` (`reports.create`, accepts the old flat `filters` object), `POST|GET /reports/export` (`reports.export`, `format: csv|xlsx|pdf`) — all run through the same engine.

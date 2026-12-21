@@ -17,7 +17,7 @@ type FamilyHit = { id: string; familyCode: string | null; familySerial: number |
 type Draft = { id: string; title: string | null; familyId: string | null; payload: { familyId: string | null; members: MemberInput[]; familyLabel?: string } };
 type Result = { family: { id: string; familyCode: string | null; familySerial: number | null }; members: Member[]; directlyApproved: boolean };
 
-const STEPS = ["Family", "Members", "Review and submit"];
+const STEPS = ["Family", "People", "Review and submit"];
 
 export default function NewRegistrationPage() {
   return (
@@ -106,7 +106,7 @@ function Wizard() {
   async function submit() {
     if (!validateAll()) {
       setStep(1);
-      setTopErr("Some member details need attention. They are marked in the form.");
+      setTopErr("Some person details need attention. They are marked in the form.");
       return;
     }
     setBusy("submit");
@@ -174,14 +174,14 @@ function Wizard() {
                 }} />
                 <span>
                   <span className="block font-semibold">{m === "new" ? "Create a new family" : "Add to an existing family"}</span>
-                  <span className="block text-sm text-muted">{m === "new" ? "The first member you enter is the family head." : "Search by Family ID, head name, member name, mobile or Member ID."}</span>
+                  <span className="block text-sm text-muted">{m === "new" ? "The first person you enter is the family head." : "Search by Family ID, head name, person name, mobile or Person ID."}</span>
                 </span>
               </label>
             ))}
           </div>
           {mode === "existing" && <FamilyPicker selected={family} onSelect={setFamily} />}
           <div className="mt-5 flex justify-end">
-            <Button variant="primary" disabled={mode === "existing" && !family} onClick={() => setStep(1)}>Continue to members</Button>
+            <Button variant="primary" disabled={mode === "existing" && !family} onClick={() => setStep(1)}>Continue to people</Button>
           </div>
         </Card>
       )}
@@ -201,8 +201,8 @@ function Wizard() {
                   <button type="button" className="flex flex-1 items-center gap-3 text-left" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : i)}>
                     <span className="num flex size-7 items-center justify-center rounded-full bg-royal/10 text-sm font-bold text-royal">{i + 1}</span>
                     <span>
-                      <span className="block font-semibold">{m.fullName || (head ? "Family head" : `Member ${i + 1}`)}</span>
-                      <span className="block text-xs text-muted">{head ? "Family head" : "Family member"}{m.dateOfBirth ? `, ${ageFrom(m.dateOfBirth)} years` : ""}{Object.keys(errs).length ? `. ${Object.keys(errs).length} field(s) need attention` : ""}</span>
+                      <span className="block font-semibold">{m.fullName || (head ? "Family head" : `Person ${i + 1}`)}</span>
+                      <span className="block text-xs text-muted">{head ? "Family head" : "Person in the family"}{m.dateOfBirth ? `, ${ageFrom(m.dateOfBirth)} years` : ""}{Object.keys(errs).length ? `. ${Object.keys(errs).length} field(s) need attention` : ""}</span>
                     </span>
                     {expanded ? <ChevronUp className="ml-auto size-4 text-muted" /> : <ChevronDown className="ml-auto size-4 text-muted" />}
                   </button>
@@ -232,14 +232,14 @@ function Wizard() {
                 casteId: h?.casteId, postalAddress: h?.postalAddress,
               }]);
               setOpen(members.length);
-            }}>Add another member</Button>
+            }}>Add another person</Button>
             <div className="flex gap-2">
               <Button onClick={() => setStep(0)}>Back</Button>
               <Button variant="primary" onClick={() => {
                 if (validateAll()) {
                   setTopErr(null);
                   setStep(2);
-                } else setTopErr("Some member details need attention. They are marked in the form.");
+                } else setTopErr("Some person details need attention. They are marked in the form.");
               }}>Review registration</Button>
             </div>
           </div>
@@ -251,7 +251,7 @@ function Wizard() {
           <Input label="Draft title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} help="Shown in the drafts list if you save before submitting." className="max-w-md" />
           <div className="mt-5">
             <DataTable
-              label="Members to register"
+              label="People to register"
               rowKey={(m) => String(members.indexOf(m))}
               rows={members}
               maxHeight="none"
@@ -267,9 +267,9 @@ function Wizard() {
           </div>
           <div className="mt-5 rounded-xl border border-line p-4">
             {canDirect ? (
-              <Checkbox label={<span><strong>Approve directly.</strong> Member IDs are issued now and approval history records it. Untick to send to Approvals.</span>} checked={direct} onChange={(e) => setDirect(e.target.checked)} />
+              <Checkbox label={<span><strong>Approve directly.</strong> Person IDs are issued now and approval history records it. Untick to send to Approvals.</span>} checked={direct} onChange={(e) => setDirect(e.target.checked)} />
             ) : (
-              <p className="text-sm text-muted">This registration goes to Approvals. Member IDs are issued when it is approved.</p>
+              <p className="text-sm text-muted">This registration goes to Approvals. Person IDs are issued when it is approved.</p>
             )}
           </div>
           <div className="mt-5 flex justify-end gap-2">
@@ -288,7 +288,7 @@ function FamilyPicker({ selected, onSelect }: { selected: FamilyHit | null; onSe
   const { data, error, loading, reload } = useApi<Paged<FamilyHit>>(dq.length >= 2 ? "/registrations/families/search" : null, { q: dq, pageSize: 20 });
   return (
     <div className="flex flex-col gap-3">
-      <Input label="Find family" type="search" placeholder="Family ID, head name, member name, mobile or Member ID" value={q} onChange={(e) => setQ(e.target.value)} help="Type at least 2 characters" />
+      <Input label="Find family" type="search" placeholder="Family ID, head name, person name, mobile or Person ID" value={q} onChange={(e) => setQ(e.target.value)} help="Type at least 2 characters" />
       {error ? <ErrorState error={error} onRetry={reload} /> : dq.length >= 2 && (
         <DataTable
           label="Matching families"
@@ -301,7 +301,7 @@ function FamilyPicker({ selected, onSelect }: { selected: FamilyHit | null; onSe
             { key: "sel", header: "", cell: (f) => <input type="radio" name="family" aria-label={`Select family of ${f.headName}`} className="accent-navy" checked={selected?.id === f.id} onChange={() => onSelect(f)} /> },
             { key: "code", header: "Family ID", cell: (f) => <IdBadge value={f.familyCode} /> },
             { key: "head", header: "Head", cell: (f) => <span className="font-semibold">{f.headName}</span> },
-            { key: "count", header: "Members", align: "right", cell: (f) => f.memberCount },
+            { key: "count", header: "People", align: "right", cell: (f) => f.memberCount },
             { key: "place", header: "Location", cell: (f) => [f.village?.name, f.taluk?.name, f.district?.name].filter(Boolean).join(", ") || "—" },
             { key: "status", header: "Status", cell: (f) => <StatusBadge status={f.status} /> },
           ]}
@@ -320,12 +320,12 @@ function Done({ result, onAnother }: { result: Result; onAnother: () => void }) 
         <div className="mb-5 flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 size-6 text-success" />
           <div>
-            <p className="font-semibold">{result.directlyApproved ? "Registration approved. Member IDs issued." : "Registration submitted. It is waiting in Approvals."}</p>
-            <p className="text-sm text-muted">Serial numbers are assigned automatically. {result.family.familyCode ? <>Family ID <IdBadge value={result.family.familyCode} /></> : "The Family ID is issued when the first member is approved."}</p>
+            <p className="font-semibold">{result.directlyApproved ? "Registration approved. Person IDs issued." : "Registration submitted. It is waiting in Approvals."}</p>
+            <p className="text-sm text-muted">Serial numbers are assigned automatically. {result.family.familyCode ? <>Family ID <IdBadge value={result.family.familyCode} /></> : "The Family ID is issued when the first person is approved."}</p>
           </div>
         </div>
         <DataTable
-          label="Registered members"
+          label="Registered people"
           rowKey={(m) => m.id}
           rows={result.members}
           maxHeight="none"
@@ -333,7 +333,7 @@ function Done({ result, onAnother }: { result: Result; onAnother: () => void }) 
             { key: "serialNo", header: "Sl no.", align: "right", cell: (m) => <span data-testid="serial-no" className="num font-semibold">{m.serialNo}</span> },
             { key: "applicationNo", header: "Application", cell: (m) => <span className="num">{m.applicationNo}</span> },
             { key: "name", header: "Name", cell: (m) => <span className="font-semibold">{m.fullName}</span> },
-            { key: "code", header: "Member ID", cell: (m) => <IdBadge value={m.memberCode} placeholder="Issued on approval" /> },
+            { key: "code", header: "Person ID", cell: (m) => <IdBadge value={m.memberCode} placeholder="Issued on approval" /> },
             { key: "status", header: "Status", cell: (m) => <StatusBadge status={m.status} /> },
           ]}
         />

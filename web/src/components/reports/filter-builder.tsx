@@ -52,7 +52,7 @@ export function FilterBuilder({
 
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-          No filters — the report includes every record{entity === "members" ? " (approved members unless you filter by Registration Status)" : ""}.
+          No filters — the report includes every record{entity === "members" ? " (approved people unless you filter by Registration Status)" : ""}.
         </p>
       ) : (
         <ol className="flex flex-col gap-3">
@@ -96,7 +96,7 @@ function RowEditor({ meta, entity, row, onChange, showErrors, onDesc }: { meta: 
   const famKeys = new Set(meta.family.categories.flatMap((c) => c.fields.map((f) => f.key)));
   const cats = entity === "members" ? meta.member.categories : [...meta.family.categories, ...meta.family.memberFilterCategories];
   const scopes: ("native" | "present" | "family")[] =entity === "families" ? ["family", "present", "native"] : ["present", "native"];
-  const placeLabel = (s: "native" | "present" | "family") => (entity === "families" && s !== "family" ? `Member ${PLACE_LABEL[s].toLowerCase()}` : PLACE_LABEL[s]);
+  const placeLabel = (s: "native" | "present" | "family") => (entity === "families" && s !== "family" ? `Person ${PLACE_LABEL[s].toLowerCase()}` : PLACE_LABEL[s]);
   const fieldValue = row.kind === "place" ? `place:${row.scope}` : row.field;
 
   const pickField = (v: string) => {
@@ -119,8 +119,8 @@ function RowEditor({ meta, entity, row, onChange, showErrors, onDesc }: { meta: 
           const fs = c.fields.filter((f) => fields.some((x) => x.key === f.key));
           const isMember = entity === "families" && !c.fields.every((f) => famKeys.has(f.key));
           return fs.length ? (
-            <optgroup key={`${isMember ? "m" : "f"}${c.key}`} label={isMember ? `Member: ${c.label}` : c.label}>
-              {fs.map((f) => <option key={f.key} value={f.key}>{isMember ? `Member ${f.label.charAt(0).toLowerCase()}${f.label.slice(1)}` : f.label}</option>)}
+            <optgroup key={`${isMember ? "m" : "f"}${c.key}`} label={isMember ? `Person: ${c.label}` : c.label}>
+              {fs.map((f) => <option key={f.key} value={f.key}>{isMember ? `Person ${f.label.charAt(0).toLowerCase()}${f.label.slice(1)}` : f.label}</option>)}
             </optgroup>
           ) : null;
         })}
@@ -242,7 +242,7 @@ function PlaceEditor({ entity, row, onChange, error, onDesc }: { entity: Entity;
             </LabeledSelect>
           ))}
         </div>
-        {entity === "families" && row.scope !== "family" && <p className="text-xs text-muted">Matches families with at least one member living in / native to this place.</p>}
+        {entity === "families" && row.scope !== "family" && <p className="text-xs text-muted">Matches families with at least one person living in / native to this place.</p>}
       </div>
     </>
   );

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  BarChart3, ChevronDown, ClipboardCheck, KeyRound, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
+  BarChart3, ChevronDown, ClipboardCheck, KeyRound, LayoutDashboard, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen,
   Settings, ShieldCheck, UserPlus, Users, UsersRound,
 } from "lucide-react";
 import { useAuth, type Module } from "@/lib/auth";
@@ -13,11 +13,13 @@ import { Skeleton, cx } from "./ui";
 export const NAV: { module: Module; label: string; href: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { module: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { module: "approvals", label: "Approvals", href: "/approvals", icon: ClipboardCheck },
-  { module: "members", label: "Member Management", href: "/members", icon: Users },
+  { module: "members", label: "Person Management", href: "/members", icon: Users },
   { module: "registrations", label: "Registrations", href: "/registrations", icon: UserPlus },
   { module: "families", label: "Family Management", href: "/families", icon: UsersRound },
   { module: "reports", label: "Reports", href: "/reports", icon: BarChart3 },
   { module: "roles", label: "Roles & Permissions", href: "/roles", icon: ShieldCheck },
+  // App Content is governed by the Settings permissions.
+  { module: "settings", label: "App Content", href: "/content", icon: Megaphone },
   { module: "settings", label: "Settings", href: "/settings", icon: Settings },
 ];
 

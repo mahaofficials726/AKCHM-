@@ -117,7 +117,7 @@ function Organization() {
                 }} />
               </label>
               {data.logoUrl && <Button variant="text" onClick={() => setRemoveLogo(true)}>Remove logo</Button>}
-              <p className="text-xs text-muted">PNG, JPEG, WebP or SVG up to 2 MB. Shown in the admin sidebar, sign-in page and the member app.</p>
+              <p className="text-xs text-muted">PNG, JPEG, WebP or SVG up to 2 MB. Shown in the admin sidebar, sign-in page and the mobile app.</p>
             </div>
           )}
         </div>
@@ -149,7 +149,7 @@ function Organization() {
 
       <Card title="Social media links" className="xl:col-span-2" action={can("settings.create") && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setLinkEdit("new")}>Add link</Button>}>
         {links.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">No social links yet. Added links appear on the sign-in page and in the member app.</p>
+          <p className="py-6 text-center text-sm text-muted">No social links yet. Added links appear on the sign-in page and in the mobile app.</p>
         ) : (
           <ul className="divide-y divide-line">
             {links.map((l, i) => (
@@ -309,7 +309,7 @@ function Locations() {
         ]}
       />
       {edit && <LocationModal level={level} parentId={parent?.id} loc={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); changed(); }} />}
-      <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger title={`Delete ${del?.name}?`} body="Locations used by members or families cannot be deleted. Deactivate them instead so they no longer appear in forms." confirmLabel={`Delete ${level.singular}`}
+      <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger title={`Delete ${del?.name}?`} body="Locations used by people or families cannot be deleted. Deactivate them instead so they no longer appear in forms." confirmLabel={`Delete ${level.singular}`}
         onConfirm={async () => { await api(`/settings/locations/${level.key}/${del!.id}`, { method: "DELETE" }); toast(`${del!.name} deleted`); changed(); }} />
       {importOpen && <ImportModal onClose={() => setImportOpen(false)} onDone={changed} />}
     </div>
@@ -344,7 +344,7 @@ function LocationModal({ level, parentId, loc, onClose, onSaved }: { level: (typ
     }}>{loc ? "Save location" : `Add ${level.singular}`}</Button></>}>
       <div className="flex flex-col gap-4">
         <Input label="Name" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} error={fields.name} data-autofocus />
-        {level.hasCode && <Input label="Code" required maxLength={4} help={loc?.code ? "Codes form Member and Family IDs. Changing a code does not change IDs already issued." : "4 letters, used in Member and Family IDs"} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} error={fields.code ?? codeErr} />}
+        {level.hasCode && <Input label="Code" required maxLength={4} help={loc?.code ? "Codes form Person and Family IDs. Changing a code does not change IDs already issued." : "4 letters, used in Person and Family IDs"} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} error={fields.code ?? codeErr} />}
         {level.hasPin && <Input label="PIN code" inputMode="numeric" maxLength={6} value={v.pincode} onChange={(e) => setV({ ...v, pincode: e.target.value.replace(/\D/g, "") })} error={fields.pincode} />}
       </div>
     </Modal>

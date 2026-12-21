@@ -60,6 +60,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             email: _email.text,
           );
       ref.read(profileProvider.notifier).setProfile(updated);
+      await markProfileUpdated(ref, updated.account.id);
       if (!mounted) return;
       Navigator.of(context).pop();
       showMessage(context, 'Profile updated.');

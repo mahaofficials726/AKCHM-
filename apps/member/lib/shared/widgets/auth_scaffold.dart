@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/home/home_shell.dart';
 import '../brand.dart';
+import 'brand_logo.dart';
 
 /// Page frame of the account screens: short banner header, a centred title,
 /// the form, and the Vidhana Soudha footer pinned to the bottom.
@@ -100,17 +104,21 @@ class AuthScaffold extends StatelessWidget {
 
 /// Responsive login header. The original logo is placed in its own opaque
 /// column so the old artwork underneath cannot show through or clip it.
-class _LoginHeader extends StatelessWidget {
+class _LoginHeader extends ConsumerWidget {
   const _LoginHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The logo uploaded in the admin panel (Settings), else the bundled one.
+    final String? logoUrl = ref.watch(brandLogoUrlProvider).valueOrNull;
     return AspectRatio(
       aspectRatio: Brand.bannerAspectRatio,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final double logoWidth =
-              (constraints.maxWidth * 0.235).clamp(78.0, 112.0);
+          final double logoWidth = (constraints.maxWidth * 0.235).clamp(
+            78.0,
+            112.0,
+          );
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -128,27 +136,8 @@ class _LoginHeader extends StatelessWidget {
                 width: logoWidth,
                 child: ColoredBox(
                   color: Brand.bannerTop,
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: Brand.logoAspectRatio,
-                      child: DecoratedBox(
-                        position: DecorationPosition.foreground,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Brand.gold, width: 1.5),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: const Image(
-                            image: Brand.logo,
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.high,
-                            semanticLabel: 'Mahasabha emblem',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // The complete emblem in a circle, scaled to fit.
+                  child: Center(child: BrandLogo(imageUrl: logoUrl)),
                 ),
               ),
             ],

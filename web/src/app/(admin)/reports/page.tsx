@@ -2,21 +2,46 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, FileSpreadsheet, FileText, Play, Plus, RotateCcw, Trash2, Users, UsersRound } from "lucide-react";
 import { ConfirmDialog } from "@/components/overlay";
+import { Analytics } from "@/components/reports/analytics";
 import { ColumnPicker } from "@/components/reports/column-picker";
 import { EMPTY, defaults, fromTemplate, rowError, toBody } from "@/components/reports/config";
 import { FilterBuilder } from "@/components/reports/filter-builder";
 import { GroupTable, ResultsTable } from "@/components/reports/report-results";
 import type { AgeGroup, Config, Entity, Metadata, RunResult, Templates } from "@/components/reports/types";
 import { PageHeader, RequirePerm } from "@/components/shell";
-import { Button, ErrorState, Skeleton, cx, inputCls } from "@/components/ui";
+import { Button, ErrorState, Skeleton, Tabs, cx, inputCls } from "@/components/ui";
 import { api, download, errMsg } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
 export default function ReportsPage() {
   return (
     <RequirePerm code="reports.read">
-      <Reports />
+      <ReportsScreen />
     </RequirePerm>
+  );
+}
+
+type Tab = "analytics" | "builder";
+
+/** Reports & analytics (default) and the custom report builder. */
+function ReportsScreen() {
+  const [tab, setTabState] = useState<Tab>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "builder" ? "builder" : "analytics"));
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    window.history.replaceState(null, "", t === "builder" ? "?tab=builder" : window.location.pathname);
+  };
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Reports & Analytics"
+        subtitle={tab === "analytics"
+          ? "Registered persons by any registration field: summary, charts, the full list, and Excel, PDF or print downloads."
+          : "Build a person or family report in four steps, then export the complete result to Excel or CSV."}
+        crumbs={[{ label: "Reports" }]}
+      />
+      <Tabs label="Report sections" value={tab} onChange={setTab} tabs={[{ value: "analytics", label: "Analytics" }, { value: "builder", label: "Report builder" }]} />
+      {tab === "analytics" ? <Analytics /> : <Reports />}
+    </div>
   );
 }
 
@@ -119,14 +144,12 @@ function Reports() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Reports" subtitle="Build a member or family report in four steps, then export the complete result to Excel or CSV." crumbs={[{ label: "Reports" }]} />
-
-      <Step n={1} title="Select report type" subtitle="Member Report lists individual members. Family Report lists families with their linked members. Or start from a ready-made template.">
+      <Step n={1} title="Select report type" subtitle="Person Report lists individual people. Family Report lists families with their linked people. Or start from a ready-made template.">
         <div className="flex flex-col gap-4">
           <div role="radiogroup" aria-label="Report type" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {([
-              ["members", "Member Report", "One row per member, any of the 34 registration fields.", Users, true],
-              ["families", "Family Report", "One row per family; expand a row to see its members.", UsersRound, P.families],
+              ["members", "Person Report", "One row per person, any of the 34 registration fields.", Users, true],
+              ["families", "Family Report", "One row per family; expand a row to see its people.", UsersRound, P.families],
             ] as const).map(([k, title, text, Icon, allowed]) => (
               <button
                 key={k} type="button" role="radio" aria-checked={cfg.entity === k} disabled={!allowed} onClick={() => chooseEntity(k)}
@@ -161,14 +184,14 @@ function Reports() {
         </div>
       </Step>
 
-      <Step n={2} title="Select columns" subtitle={cfg.entity === "families" ? "Family-level columns. Linked members appear when you expand a row and in the member exports." : "Choose the fields to show, in the order you want them."}>
+      <Step n={2} title="Select columns" subtitle={cfg.entity === "families" ? "Family-level columns. Linked people appear when you expand a row and in the person exports." : "Choose the fields to show, in the order you want them."}>
         {!cfg.entity ? <Placeholder>Choose a report type first.</Placeholder> : (
           <ColumnPicker categories={em.categories} value={cfg.columns} onChange={(columns) => update({ columns })} />
         )}
         {showErrors && cfg.entity && !cfg.columns.length && <p role="alert" className="mt-3 text-sm font-medium text-danger">Select at least one column.</p>}
       </Step>
 
-      <Step n={3} title="Apply filters" subtitle={cfg.entity === "families" ? "Family filters apply to the family; member filters find families with at least one matching member (each family is listed once)." : "Each filter has a field, a condition and a value."}>
+      <Step n={3} title="Apply filters" subtitle={cfg.entity === "families" ? "Family filters apply to the family; person filters find families with at least one matching person (each family is listed once)." : "Each filter has a field, a condition and a value."}>
         {!cfg.entity ? <Placeholder>Choose a report type first.</Placeholder> : (
           <FilterBuilder meta={meta} entity={cfg.entity} rows={cfg.rows} combinator={cfg.combinator} onRows={(rows) => update({ rows })} onCombinator={(combinator) => update({ combinator })} showErrors={showErrors} />
         )}
@@ -315,7 +338,7 @@ function AgeGroups({ value, defaults: def, onChange }: { value: AgeGroup[]; defa
 function Applied({ res }: { res: RunResult }) {
   const a = res.applied;
   const items: [string, React.ReactNode][] = [
-    ["Report type", res.entity === "families" ? "Family Report" : "Member Report"],
+    ["Report type", res.entity === "families" ? "Family Report" : "Person Report"],
     ["Filters", a.conditions.length ? (
       <ul className="flex flex-wrap gap-1.5">
         {a.conditions.map((c, i) => (
@@ -342,7 +365,7 @@ function Applied({ res }: { res: RunResult }) {
       <div className="shrink-0 rounded-xl bg-navy px-4 py-3 text-white">
         <p className="text-[11px] font-bold tracking-wider uppercase opacity-80">Total matching</p>
         <p className="num font-display text-2xl font-extrabold" data-testid="report-total">{res.total.toLocaleString("en-IN")}</p>
-        <p className="text-xs opacity-80">{res.entity === "families" ? `families · ${(res.memberTotal ?? 0).toLocaleString("en-IN")} members` : "members"}</p>
+        <p className="text-xs opacity-80">{res.entity === "families" ? `families · ${(res.memberTotal ?? 0).toLocaleString("en-IN")} people` : "people"}</p>
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export class IdService {
       UPDATE "Family" SET "nextMemberNumber" = "nextMemberNumber" + 1, "updatedAt" = now()
       WHERE "id" = ${familyId} RETURNING "nextMemberNumber" - 1 AS n`;
     const n = Number(rows[0].n);
-    if (n > 99) throw badRequest('This family has reached 99 member numbers.');
+    if (n > 99) throw badRequest('This family has reached 99 person numbers.');
     return { memberNumber: n, memberCode: `${familyCode}-${String(n).padStart(2, '0')}` };
   }
 

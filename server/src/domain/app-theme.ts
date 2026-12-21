@@ -1,26 +1,39 @@
+import type { PrismaService } from '../common/prisma.service';
+
 /**
- * Colour presets an administrator can publish to the member app. The app falls back to
- * DEFAULT_APP_THEME when nothing valid is published, so keep that id stable.
+ * Member-app colour themes. The list lives in the AppTheme table (built-ins are
+ * seeded by migration); OrganizationSettings.appTheme holds the published id.
  */
-export type AppThemePreset = { id: string; name: string; primary: string; deep: string; background: string; surface: string };
+export type AppThemeColours = { primary: string; deep: string; background: string; surface: string; accent: string | null };
+export type AppThemeView = AppThemeColours & { id: string; name: string; builtIn: boolean; sortOrder: number };
 
-export const APP_THEMES: readonly AppThemePreset[] = [
-  { id: 'royal-blue', name: 'Royal Blue', primary: '#2864F0', deep: '#101B3A', background: '#F5F7FC', surface: '#FFFFFF' },
-  { id: 'emerald-luxe', name: 'Emerald Luxe', primary: '#087F68', deep: '#103C36', background: '#F3F8F5', surface: '#FFFFFF' },
-  { id: 'indigo-lavender', name: 'Indigo Lavender', primary: '#635BDB', deep: '#272554', background: '#F6F5FC', surface: '#FFFFFF' },
-  { id: 'teal-champagne', name: 'Teal Champagne', primary: '#087E8B', deep: '#123A40', background: '#F3F8F9', surface: '#FFFFFF' },
-];
+/** The original maroon, gold and cream. The default, and the fallback for anything missing. */
+export const DEFAULT_APP_THEME = 'classic-maroon';
+const FALLBACK: AppThemeView = {
+  id: DEFAULT_APP_THEME, name: 'Classic Maroon', primary: '#7E030D', deep: '#4C0301', background: '#FEF3E2', surface: '#FFFFFF', accent: '#F1AF35', builtIn: true, sortOrder: 0,
+};
 
-export const DEFAULT_APP_THEME = 'royal-blue';
-export const APP_THEME_IDS = APP_THEMES.map((t) => t.id);
+export const HEX = /^#[0-9A-F]{6}$/;
 
-/** The preset for `id`, or the default when the stored id is unknown. */
-export function appTheme(id: string | null | undefined): AppThemePreset {
-  return APP_THEMES.find((t) => t.id === id) ?? APP_THEMES.find((t) => t.id === DEFAULT_APP_THEME)!;
+type Row = { id: string; name: string; primary: string; deep: string; background: string; surface: string; accent: string | null; builtIn: boolean; sortOrder: number };
+export const themeView = (t: Row): AppThemeView => ({
+  id: t.id, name: t.name, primary: t.primary, deep: t.deep, background: t.background, surface: t.surface, accent: t.accent, builtIn: t.builtIn, sortOrder: t.sortOrder,
+});
+
+export async function listThemes(prisma: PrismaService): Promise<AppThemeView[]> {
+  const rows = await prisma.appTheme.findMany({ orderBy: [{ builtIn: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] });
+  return rows.length ? rows.map(themeView) : [FALLBACK];
 }
 
-/** Public shape sent to the member app: colours plus a version that changes on every publish. */
-export function publishedTheme(s: { appTheme?: string | null; appThemeUpdatedAt?: Date | null } | null) {
-  const t = appTheme(s?.appTheme);
-  return { ...t, version: s?.appThemeUpdatedAt ? s.appThemeUpdatedAt.toISOString() : 'default' };
+/** The published theme with a version that changes on every publish or edit, for the member app. */
+export async function publishedTheme(prisma: PrismaService) {
+  const s = await prisma.organizationSettings.findUnique({ where: { id: 'default' } });
+  const id = s?.appTheme ?? DEFAULT_APP_THEME;
+  const row = (await prisma.appTheme.findUnique({ where: { id } })) ?? (await prisma.appTheme.findUnique({ where: { id: DEFAULT_APP_THEME } }));
+  const t = row ? themeView(row) : FALLBACK;
+  const stamps = [s?.appThemeUpdatedAt, row?.updatedAt].filter((d): d is Date => !!d).map((d) => d.getTime());
+  return {
+    id: t.id, name: t.name, primary: t.primary, deep: t.deep, background: t.background, surface: t.surface, accent: t.accent,
+    version: stamps.length ? new Date(Math.max(...stamps)).toISOString() : 'default',
+  };
 }

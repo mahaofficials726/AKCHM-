@@ -5,11 +5,20 @@ import 'app_theme.dart';
 /// Semantic colours and the Mahasabha artwork.
 ///
 /// Themed colours are getters over [AppPalette.active], the preset an
-/// administrator publishes (Royal Blue by default), so they cannot be used in
+/// administrator publishes (Classic Maroon by default), so they cannot be used in
 /// `const` expressions. Colours named after the artwork stay fixed because
 /// they must match the bitmaps.
 abstract final class Brand {
   static AppPalette get _p => AppPalette.active;
+
+  /// A wash of the highlight colour (or, without one, the primary) over the
+  /// surface; highlights are pale, so they take a stronger alpha.
+  static Color _wash(double withAccent, double withPrimary) => Color.alphaBlend(
+    (_p.accent ?? _p.primary).withValues(
+      alpha: _p.accent != null ? withAccent : withPrimary,
+    ),
+    _p.surface,
+  );
 
   /// Buttons, links, selected controls and accents on light surfaces.
   static Color get primary => _p.primary;
@@ -23,7 +32,7 @@ abstract final class Brand {
 
   /// Highlight on [deep] surfaces: nav indicator, header rules, icon tints.
   static Color get accent =>
-      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.55)!;
+      _p.accent ?? Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.55)!;
 
   /// Page background below the header.
   static Color get background => _p.background;
@@ -32,8 +41,7 @@ abstract final class Brand {
   static Color get surface => _p.surface;
 
   /// Fill of a selected option.
-  static Color get selected =>
-      Color.alphaBlend(_p.primary.withValues(alpha: 0.11), _p.surface);
+  static Color get selected => _wash(0.22, 0.11);
 
   /// Body text.
   static Color get ink => Color.lerp(_p.deep, const Color(0xFF000000), 0.2)!;
@@ -51,20 +59,22 @@ abstract final class Brand {
       Color.lerp(_p.deep, const Color(0xFFFFFFFF), 0.87)!;
 
   /// Light wash for highlighted panels and placeholders.
-  static Color get tint =>
-      Color.alphaBlend(_p.primary.withValues(alpha: 0.06), _p.surface);
+  static Color get tint => _wash(0.12, 0.06);
 
   /// Stronger wash, e.g. the far end of a panel gradient.
-  static Color get tintStrong =>
-      Color.alphaBlend(_p.primary.withValues(alpha: 0.14), _p.surface);
+  static Color get tintStrong => _wash(0.26, 0.14);
 
   /// Decorative rules and ornaments on light surfaces.
-  static Color get ornament =>
-      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.3)!;
+  static Color get ornament => _p.accent != null
+      ? Color.lerp(_p.accent, _p.deep, 0.18)!
+      : Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.3)!;
 
   /// Highlighted text and icons on [deep] headers.
-  static Color get onDeepHighlight =>
-      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.72)!;
+  static Color get onDeepHighlight => Color.lerp(
+    _p.accent ?? _p.primary,
+    const Color(0xFFFFFFFF),
+    _p.accent != null ? 0.5 : 0.72,
+  )!;
 
   /// Artwork gold (emblem ring, banner lettering). Not themed.
   static const Color gold = Color(0xFFF1AF35);

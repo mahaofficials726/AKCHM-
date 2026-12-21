@@ -15,20 +15,22 @@ class AppPalette {
     required this.deep,
     required this.background,
     required this.surface,
+    this.accent,
     this.version = 'default',
   });
 
-  /// Royal Blue: the default, and the fallback for anything invalid.
-  static const AppPalette royalBlue = AppPalette(
-    id: 'royal-blue',
-    primary: Color(0xFF2864F0),
-    deep: Color(0xFF101B3A),
-    background: Color(0xFFF5F7FC),
+  /// Classic Maroon: the app's original maroon, gold and cream. The default,
+  /// and the fallback for anything invalid.
+  static const AppPalette classicMaroon = AppPalette(
+    id: 'classic-maroon',
+    primary: Color(0xFF7E030D),
+    deep: Color(0xFF4C0301),
+    background: Color(0xFFFEF3E2),
     surface: Color(0xFFFFFFFF),
+    accent: Color(0xFFF1AF35),
   );
 
-  /// The palette widgets read while building; see [AppThemeController].
-  static AppPalette active = royalBlue;
+  static AppPalette active = classicMaroon;
 
   /// Preset id, e.g. `emerald-luxe`.
   final String id;
@@ -44,6 +46,10 @@ class AppPalette {
 
   /// Cards, sheets, inputs.
   final Color surface;
+
+  /// Optional highlight (e.g. Classic Maroon's gold). When null, a light
+  /// shade of [primary] is used instead.
+  final Color? accent;
 
   /// Changes whenever an administrator publishes a theme.
   final String version;
@@ -71,6 +77,8 @@ class AppPalette {
       deep: deep,
       background: background,
       surface: surface,
+      // A malformed highlight is ignored rather than rejecting the palette.
+      accent: _hex(json['accent']),
       version: json['version'] is String
           ? json['version'] as String
           : 'default',
@@ -84,6 +92,7 @@ class AppPalette {
     'deep': _toHex(deep),
     'background': _toHex(background),
     'surface': _toHex(surface),
+    if (accent != null) 'accent': _toHex(accent!),
     'version': version,
   };
 
@@ -103,7 +112,8 @@ class AppPalette {
       o.primary == primary &&
       o.deep == deep &&
       o.background == background &&
-      o.surface == surface;
+      o.surface == surface &&
+      o.accent == accent;
 }
 
 /// Holds the active [AppPalette]: restored from the cache before the first
@@ -121,16 +131,16 @@ class AppThemeController extends ChangeNotifier {
   /// The palette in use.
   AppPalette get palette => AppPalette.active;
 
-  /// Restores the last published palette, or Royal Blue.
+  /// Restores the last published palette, or Classic Maroon.
   void restore(SharedPreferences prefs) {
     _prefs = prefs;
     final String? raw = prefs.getString(_cacheKey);
     if (raw == null) return;
     try {
       AppPalette.active =
-          AppPalette.fromJson(jsonDecode(raw)) ?? AppPalette.royalBlue;
+          AppPalette.fromJson(jsonDecode(raw)) ?? AppPalette.classicMaroon;
     } on FormatException {
-      AppPalette.active = AppPalette.royalBlue;
+      AppPalette.active = AppPalette.classicMaroon;
     }
   }
 

@@ -385,20 +385,37 @@ describe('10. Organisation logo and footer', () => {
     expect(pub.body.socialLinks).toEqual([{ platform: 'FACEBOOK', url: 'https://facebook.com/dmst', sortOrder: link.body.sortOrder }]);
   });
 
-  it('publishes a member-app theme preset; only settings.update may change it', async () => {
+  it('member-app themes: Classic Maroon default, CRUD for custom themes, publish', async () => {
     const boot0 = await c.http().get(`${API}/public/bootstrap`).expect(200);
-    expect(boot0.body.theme).toMatchObject({ id: 'royal-blue', primary: '#2864F0', deep: '#101B3A', background: '#F5F7FC', surface: '#FFFFFF' });
+    expect(boot0.body.theme).toMatchObject({ id: 'classic-maroon', primary: '#7E030D', deep: '#4C0301', background: '#FEF3E2', accent: '#F1AF35' });
     const read = await c.http().get(`${API}/settings/app-theme`).set(auth(c.tokens.super)).expect(200);
-    expect(read.body.presets.map((p: { id: string }) => p.id)).toEqual(['royal-blue', 'emerald-luxe', 'indigo-lavender', 'teal-champagne']);
-    await c.http().put(`${API}/settings/app-theme`).send({ themeId: 'emerald-luxe' }).expect(401);
-    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.viewer)).send({ themeId: 'emerald-luxe' }).expect(403);
-    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'hot-pink' }).expect(422);
-    const put = await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'emerald-luxe' }).expect(200);
-    expect(put.body.current).toMatchObject({ id: 'emerald-luxe', primary: '#087F68' });
+    expect(read.body.themes.filter((t: { builtIn: boolean }) => t.builtIn).map((t: { id: string }) => t.id)).toEqual(['classic-maroon', 'royal-blue', 'emerald-luxe', 'indigo-lavender', 'teal-champagne']);
+
+    const body = { name: 'Festival Saffron', primary: '#d9480f', deep: '#3b1a0b', background: '#FFF7F0', surface: '#FFFFFF', accent: '#ffd43b' };
+    await c.http().post(`${API}/settings/app-themes`).send(body).expect(401);
+    await c.http().post(`${API}/settings/app-themes`).set(auth(c.tokens.viewer)).send(body).expect(403);
+    await c.http().post(`${API}/settings/app-themes`).set(auth(c.tokens.super)).send({ ...body, primary: 'red' }).expect(422);
+    await c.http().post(`${API}/settings/app-themes`).set(auth(c.tokens.super)).send({ ...body, name: 'royal blue' }).expect(409);
+    const created = await c.http().post(`${API}/settings/app-themes`).set(auth(c.tokens.super)).send(body).expect(201);
+    const mine = created.body.themes.find((t: { name: string }) => t.name === 'Festival Saffron');
+    expect(mine).toMatchObject({ builtIn: false, primary: '#D9480F', accent: '#FFD43B' });
+
+    await c.http().patch(`${API}/settings/app-themes/royal-blue`).set(auth(c.tokens.super)).send({ primary: '#000000' }).expect(409);
+    await c.http().delete(`${API}/settings/app-themes/royal-blue`).set(auth(c.tokens.super)).expect(409);
+    const upd = await c.http().patch(`${API}/settings/app-themes/${mine.id}`).set(auth(c.tokens.super)).send({ name: 'Festival Saffron 2', accent: '' }).expect(200);
+    expect(upd.body.themes.find((t: { id: string }) => t.id === mine.id)).toMatchObject({ name: 'Festival Saffron 2', accent: null });
+
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.viewer)).send({ themeId: mine.id }).expect(403);
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'nope' }).expect(422);
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: mine.id }).expect(200);
     const boot = await c.http().get(`${API}/public/bootstrap`).expect(200);
-    expect(boot.body.theme).toMatchObject({ id: 'emerald-luxe', primary: '#087F68', deep: '#103C36' });
+    expect(boot.body.theme).toMatchObject({ id: mine.id, primary: '#D9480F', accent: null });
     expect(boot.body.theme.version).not.toBe(boot0.body.theme.version);
-    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'royal-blue' }).expect(200);
+    await c.http().delete(`${API}/settings/app-themes/${mine.id}`).set(auth(c.tokens.super)).expect(409); // live
+
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'classic-maroon' }).expect(200);
+    const del = await c.http().delete(`${API}/settings/app-themes/${mine.id}`).set(auth(c.tokens.super)).expect(200);
+    expect(del.body.themes.some((t: { id: string }) => t.id === mine.id)).toBe(false);
   });
 
   it('locations tab: add district/taluk with 4-letter codes and import CSV', async () => {

@@ -17,7 +17,7 @@ export class PublicController {
     return {
       logoUrl: fileUrl('public', s?.logoPath ?? null), footerText: s?.footerText ?? null, postalAddress: s?.postalAddress ?? null,
       socialLinks: links.map((l) => ({ platform: l.platform, url: l.url, sortOrder: l.sortOrder })),
-      appTheme: publishedTheme(s),
+      appTheme: await publishedTheme(this.prisma),
     };
   }
 }

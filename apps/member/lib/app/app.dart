@@ -56,7 +56,7 @@ class _DmstMemberAppState extends ConsumerState<DmstMemberApp>
   }
 
   /// Fetches the published theme. Offline or invalid responses keep the
-  /// cached (or default Royal Blue) palette.
+  /// cached (or default Classic Maroon) palette.
   Future<void> _refreshTheme() async {
     try {
       final Map<String, dynamic> data = await ref

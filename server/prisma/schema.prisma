@@ -469,9 +469,26 @@ model OrganizationSettings {
   footerText    String?
   postalAddress String?
   /// Member-app colour preset id (src/domain/app-theme.ts). Published to the app via /public/bootstrap.
-  appTheme          String    @default("royal-blue")
+  appTheme          String    @default("classic-maroon")
   appThemeUpdatedAt DateTime?
   updatedAt     DateTime @updatedAt
+}
+
+/// Member-app colour themes. Built-in rows are seeded by migration and cannot be
+/// edited or deleted; administrators add their own. OrganizationSettings.appTheme
+/// holds the id of the published one.
+model AppTheme {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  primary    String
+  deep       String
+  background String
+  surface    String
+  accent     String?
+  builtIn    Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model SocialLink {

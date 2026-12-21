@@ -2,17 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../features/auth/sign_in_page.dart';
 import '../features/home/home_shell.dart';
+import '../shared/widgets/motion.dart';
 
 /// The app's root navigator, so session expiry can return to sign-in from
 /// anywhere.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
-Route<void> _fade(Widget page) => PageRouteBuilder<void>(
-  transitionDuration: const Duration(milliseconds: 350),
-  pageBuilder: (_, _, _) => page,
-  transitionsBuilder: (_, Animation<double> animation, _, Widget child) =>
-      FadeTransition(opacity: animation, child: child),
-);
+Route<void> _fade(Widget page) => fadeSlideRoute<void>(page);
 
 /// Replaces the whole stack with [page].
 void resetTo(Widget page) {

@@ -33,8 +33,85 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 21px; }
 :focus-visible { outline: 2px solid var(--color-royal); outline-offset: 2px; border-radius: 6px; }
 
 @keyframes shimmer { 0% { background-position: -400px 0 } 100% { background-position: 400px 0 } }
-.skeleton { background: linear-gradient(90deg, #eef2f8 25%, #f7f9fd 50%, #eef2f8 75%); background-size: 800px 100%; animation: shimmer 1.2s infinite linear; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { transition: none !important; } }
+.skeleton { background: linear-gradient(90deg, #eef2f8 25%, #f7f9fd 50%, #eef2f8 75%); background-size: 800px 100%; animation: shimmer 1.4s infinite cubic-bezier(0.45, 0, 0.55, 1); border-radius: 6px; }
+
+/* ---------- Motion ----------
+   Routine interactions run 150–300 ms on transform/opacity only, so nothing changes size or reflows.
+   Everything below collapses to an instant change under prefers-reduced-motion. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 280ms;
+}
+
+@keyframes enter-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } }
+@keyframes slide-out-right { to { transform: translateX(100%); } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } }
+@keyframes slide-out-left { to { transform: translateX(-100%); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(16px); } }
+
+/* Page entrance on navigation (see app/(admin)/template.tsx). */
+.anim-page { animation: enter-up var(--dur-slow) var(--ease-out) backwards; }
+/* Staggered entrance for a short list of siblings: set --i on each child. */
+.anim-stagger > * { animation: enter-up var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+
+/* Overlays: data-state="open" | "closed" (closed is the brief exit before unmount). */
+.anim-backdrop { animation: fade-in var(--dur) var(--ease-out) backwards; }
+.anim-backdrop[data-state="closed"] { animation: fade-out var(--dur-fast) var(--ease-in) both; pointer-events: none; }
+.anim-dialog { animation: dialog-in var(--dur) var(--ease-out) backwards; }
+.anim-dialog[data-state="closed"] { animation: dialog-out var(--dur-fast) var(--ease-in) both; }
+.anim-drawer-right { animation: slide-in-right var(--dur-slow) var(--ease-out) backwards; }
+.anim-drawer-right[data-state="closed"] { animation: slide-out-right var(--dur) var(--ease-in) both; }
+.anim-drawer-left { animation: slide-in-left var(--dur-slow) var(--ease-out) backwards; }
+.anim-drawer-left[data-state="closed"] { animation: slide-out-left var(--dur) var(--ease-in) both; }
+
+/* Menus, dropdowns and popovers. */
+.anim-pop { animation: pop-in var(--dur-fast) var(--ease-out) backwards; transform-origin: top right; }
+.anim-pop-left { animation: pop-in var(--dur-fast) var(--ease-out) backwards; transform-origin: top left; }
+.anim-toast { animation: toast-in var(--dur) var(--ease-out) backwards; }
+.anim-fade { animation: fade-in var(--dur) var(--ease-out) backwards; }
+
+/* Height-safe expand/collapse: wrap the content in .expand-region > div and toggle data-open. */
+.expand-region { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out); }
+.expand-region > * { min-height: 0; overflow: hidden; }
+.expand-region[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.expand-region[data-open="false"] { visibility: hidden; transition: grid-template-rows var(--dur) var(--ease-in-out), opacity var(--dur-fast) var(--ease-in), visibility 0s linear var(--dur); }
+
+/* Native <details>: animate the body as it opens. */
+details[open] > :not(summary) { animation: enter-up var(--dur) var(--ease-out) backwards; }
+
+/* Hover lift for interactive cards (transform + shadow only, so layout never moves). */
+.hover-lift { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+@media (hover: hover) {
+  .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgba(16, 27, 58, 0.22); }
+}
+.hover-lift:active { transform: translateY(0); transition-duration: var(--dur-fast); }
+
+/* Press feedback for buttons. */
+.press { transition-property: color, background-color, border-color, box-shadow, transform, opacity; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out); }
+.press:not(:disabled):active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton { animation: none; }
+  .hover-lift:hover, .press:not(:disabled):active { transform: none; }
+}
 
 @media print {
   .no-print { display: none !important; }

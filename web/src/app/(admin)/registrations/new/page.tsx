@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, Plus, Save, Trash2, UserPlus } from "lucide-react";
+import { CheckCircle2, ChevronDown, Plus, Save, Trash2, UserPlus } from "lucide-react";
 import { DataTable } from "@/components/data-table";
 import { MemberForm, cleanInput, splitMemberErrors, validateMember } from "@/components/member";
 import { useToast } from "@/components/overlay";
 import { PageHeader, RequirePerm } from "@/components/shell";
-import { Button, Card, Checkbox, ErrorState, IdBadge, Input, Skeleton, StatusBadge, cx } from "@/components/ui";
+import { Button, Card, Checkbox, Collapse, ErrorState, IdBadge, Input, Skeleton, StatusBadge, cx } from "@/components/ui";
 import { ApiError, api, errMsg } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ageFrom } from "@/lib/format";
@@ -196,7 +196,7 @@ function Wizard() {
             const errs = errors[i] ?? {};
             const expanded = open === i;
             return (
-              <section key={i} className={cx("rounded-2xl border bg-white", Object.keys(errs).length ? "border-danger/40" : "border-line")}>
+              <section key={i} className={cx("rounded-2xl border bg-white transition-colors duration-200", Object.keys(errs).length ? "border-danger/40" : "border-line")}>
                 <header className="flex items-center gap-3 px-5 py-3.5">
                   <button type="button" className="flex flex-1 items-center gap-3 text-left" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : i)}>
                     <span className="num flex size-7 items-center justify-center rounded-full bg-royal/10 text-sm font-bold text-royal">{i + 1}</span>
@@ -204,7 +204,7 @@ function Wizard() {
                       <span className="block font-semibold">{m.fullName || (head ? "Family head" : `Person ${i + 1}`)}</span>
                       <span className="block text-xs text-muted">{head ? "Family head" : "Person in the family"}{m.dateOfBirth ? `, ${ageFrom(m.dateOfBirth)} years` : ""}{Object.keys(errs).length ? `. ${Object.keys(errs).length} field(s) need attention` : ""}</span>
                     </span>
-                    {expanded ? <ChevronUp className="ml-auto size-4 text-muted" /> : <ChevronDown className="ml-auto size-4 text-muted" />}
+                    <ChevronDown className={cx("ml-auto size-4 text-muted transition-transform duration-200 ease-[var(--ease-out)]", expanded && "rotate-180")} />
                   </button>
                   {members.length > 1 && !head && (
                     <Button size="sm" variant="text" icon={<Trash2 className="size-4" />} onClick={() => {
@@ -213,11 +213,11 @@ function Wizard() {
                     }}>Remove</Button>
                   )}
                 </header>
-                {expanded && (
+                <Collapse open={expanded}>
                   <div className="border-t border-line p-5">
                     <MemberForm head={head} value={m} errors={errs} onChange={(p) => setMembers((ms) => ms.map((x, j) => (j === i ? { ...x, ...p } : x)))} />
                   </div>
-                )}
+                </Collapse>
               </section>
             );
           })}

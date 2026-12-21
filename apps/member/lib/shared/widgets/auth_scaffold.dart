@@ -33,10 +33,10 @@ class AuthScaffold extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Brand.maroonDeep,
+        systemNavigationBarColor: Brand.deep,
       ),
       child: Scaffold(
-        backgroundColor: Brand.cream,
+        backgroundColor: Brand.background,
         body: CustomScrollView(
           slivers: <Widget>[
             SliverFillRemaining(
@@ -60,19 +60,19 @@ class AuthScaffold extends StatelessWidget {
                           Text(
                             title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamilyFallback: Brand.serifFallback,
                               fontSize: 30,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
-                              color: Brand.maroon,
+                              color: Brand.primary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             subtitle,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               height: 1.4,
                               color: Brand.ink,
@@ -91,7 +91,7 @@ class AuthScaffold extends StatelessWidget {
                       child: Image(image: Brand.footer, fit: BoxFit.cover),
                     ),
                   ),
-                  Container(height: inset.bottom, color: Brand.maroonDeep),
+                  Container(height: inset.bottom, color: Brand.deep),
                 ],
               ),
             ),

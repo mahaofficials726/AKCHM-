@@ -228,7 +228,7 @@ class HomeTab extends ConsumerWidget {
     final AsyncValue<HomeContent> async = ref.watch(homeContentProvider);
     final HomeContent? content = async.valueOrNull;
     return RefreshIndicator(
-      color: Brand.maroon,
+      color: Brand.primary,
       onRefresh: () async {
         ref
           ..invalidate(brandLogoUrlProvider)
@@ -507,7 +507,7 @@ class _SliderArrow extends StatelessWidget {
           child: SizedBox(
             width: 34,
             height: 34,
-            child: Icon(icon, color: Brand.maroon, size: 22),
+            child: Icon(icon, color: Brand.primary, size: 22),
           ),
         ),
       ),
@@ -538,7 +538,7 @@ class _Dots extends StatelessWidget {
               width: i == index ? 22 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: i == index ? Brand.maroon : const Color(0xFFE6C89A),
+                color: i == index ? Brand.primary : Brand.hairline,
                 borderRadius: BorderRadius.circular(7),
               ),
             ),
@@ -573,15 +573,15 @@ class _SlideCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 1),
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: Ui.radius,
         boxShadow: Ui.shadow,
       ),
-      foregroundDecoration: const BoxDecoration(
+      foregroundDecoration: BoxDecoration(
         borderRadius: Ui.radius,
         border: Border.fromBorderSide(
-          BorderSide(color: Color(0x66F1AF35), width: 1.2),
+          BorderSide(color: Brand.accent.withValues(alpha: 0.40), width: 1.2),
         ),
       ),
       // Every slide shows its picture in full colour (the admin's photo, else
@@ -732,7 +732,7 @@ void _openAnnouncement(BuildContext context, HomeAnnouncement a) {
                   child: TextButton(
                     onPressed: () => Navigator.pop(c),
                     style: TextButton.styleFrom(
-                      foregroundColor: Brand.maroon,
+                      foregroundColor: Brand.primary,
                       minimumSize: const Size(72, 44),
                     ),
                     child: Text(
@@ -754,7 +754,7 @@ void _openAllAnnouncements(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Brand.cream,
+    backgroundColor: Brand.background,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -806,10 +806,10 @@ class _AnnouncementTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Widget placeholder = ColoredBox(
+    final Widget placeholder = ColoredBox(
       color: Ui.tint,
       child: Center(
-        child: Icon(Icons.campaign_outlined, color: Brand.maroon, size: 28),
+        child: Icon(Icons.campaign_outlined, color: Brand.primary, size: 28),
       ),
     );
     return InkWell(
@@ -878,10 +878,10 @@ class _AnnouncementTile extends StatelessWidget {
                         _DateLabel(date: item.publishedAt!),
                       Text(
                         '${t(context, 'View Details')} ›',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Brand.maroon,
+                          color: Brand.primary,
                         ),
                       ),
                     ],
@@ -955,7 +955,7 @@ class _GalleryState extends State<_Gallery> {
 
   @override
   Widget build(BuildContext context) {
-    const Widget broken = ColoredBox(
+    final Widget broken = ColoredBox(
       color: Ui.tint,
       child: Center(
         child: Icon(
@@ -970,7 +970,7 @@ class _GalleryState extends State<_Gallery> {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          const ColoredBox(color: Ui.tint),
+          ColoredBox(color: Ui.tint),
           PageView.builder(
             controller: _controller,
             itemCount: widget.urls.length,
@@ -1020,20 +1020,20 @@ class _PinnedBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Brand.creamSelected,
+        color: Brand.selected,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Icon(Icons.push_pin_rounded, size: 12, color: Brand.maroon),
+          Icon(Icons.push_pin_rounded, size: 12, color: Brand.primary),
           const SizedBox(width: 4),
           Text(
             t(context, 'Pinned'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: Brand.maroon,
+              color: Brand.primary,
             ),
           ),
         ],
@@ -1052,11 +1052,7 @@ class _DateLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Icon(
-          Icons.calendar_today_outlined,
-          size: 12.5,
-          color: Brand.inkMuted,
-        ),
+        Icon(Icons.calendar_today_outlined, size: 12.5, color: Brand.inkMuted),
         const SizedBox(width: 4),
         Text(DateField.format(date.toLocal()), style: Ui.caption),
       ],
@@ -1086,7 +1082,7 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
             height: 4,
             margin: const EdgeInsets.only(top: 10, bottom: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFD5BFB8),
+              color: Brand.hairline,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1100,12 +1096,12 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
                 IconButton(
                   tooltip: t(context, 'Close'),
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Brand.maroon),
+                  icon: Icon(Icons.close_rounded, color: Brand.primary),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Ui.hairline),
+          Divider(height: 1, color: Ui.hairline),
           Expanded(
             child: list.when(
               skipLoadingOnRefresh: false,
@@ -1145,7 +1141,7 @@ class _AllAnnouncementsSheet extends ConsumerWidget {
                   controller: scroll,
                   padding: const EdgeInsets.fromLTRB(2, 4, 2, 24),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const Divider(
+                  separatorBuilder: (_, _) => Divider(
                     height: 1,
                     indent: 14,
                     endIndent: 14,
@@ -1184,12 +1180,12 @@ class _VisionMissionCard extends StatelessWidget {
   final Widget fallback;
 
   /// Default Vision picture: the Vidhana Soudha artwork.
-  static const Widget visionArt = DecoratedBox(
+  static Widget get visionArt => DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
+        colors: <Color>[Brand.primaryBright, Brand.deep],
       ),
     ),
     child: Image(
@@ -1221,14 +1217,14 @@ class _VisionMissionCard extends StatelessWidget {
         SectionHeader(title: title),
         Container(
           clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             borderRadius: Ui.radius,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[Colors.white, Color(0xFFFFF6E6)],
+              colors: <Color>[Colors.white, Brand.tint],
             ),
-            border: Border.fromBorderSide(BorderSide(color: Color(0xFFEBCB8F))),
+            border: Border.fromBorderSide(BorderSide(color: Brand.hairline)),
             boxShadow: Ui.shadow,
           ),
           child: Column(
@@ -1271,7 +1267,7 @@ class _VisionMissionCard extends StatelessWidget {
                     Text(
                       t(context, body),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamilyFallback: Brand.serifFallback,
                         fontSize: 15.5,
                         height: 1.6,
@@ -1304,19 +1300,15 @@ class _GoldOrnament extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        line(const <Color>[Color(0x00C8902E), Color(0xFFC8902E)]),
+        line(<Color>[Brand.ornament.withValues(alpha: 0), Brand.ornament]),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Transform.rotate(
             angle: 0.785398,
-            child: Container(
-              width: 7,
-              height: 7,
-              color: const Color(0xFFD9A441),
-            ),
+            child: Container(width: 7, height: 7, color: Brand.ornament),
           ),
         ),
-        line(const <Color>[Color(0xFFC8902E), Color(0x00C8902E)]),
+        line(<Color>[Brand.ornament, Brand.ornament.withValues(alpha: 0)]),
       ],
     );
   }

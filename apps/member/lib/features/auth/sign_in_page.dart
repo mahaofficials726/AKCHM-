@@ -79,9 +79,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
-    const TextStyle link = TextStyle(
+    final TextStyle link = TextStyle(
       fontWeight: FontWeight.w700,
-      color: Brand.maroon,
+      color: Brand.primary,
       decoration: TextDecoration.underline,
     );
     return Form(
@@ -121,9 +121,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 child: Checkbox(
                   key: const ValueKey<String>('agree'),
                   value: _agreed,
-                  activeColor: Brand.maroon,
+                  activeColor: Brand.primary,
                   side: BorderSide(
-                    color: _agreeError ? Brand.error : Brand.maroon,
+                    color: _agreeError ? Brand.error : Brand.primary,
                     width: 1.5,
                   ),
                   onChanged: (bool? value) => setState(() {
@@ -152,7 +152,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                         ),
                       ],
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.4,
                       color: Brand.ink,

@@ -64,8 +64,7 @@ class _OtpFieldState extends State<OtpField> {
                             digit: i < text.length ? text[i] : '',
                             active:
                                 _focus.hasFocus &&
-                                i ==
-                                    text.length.clamp(0, OtpField.length - 1),
+                                i == text.length.clamp(0, OtpField.length - 1),
                             error: state.hasError,
                           ),
                         ),
@@ -129,7 +128,7 @@ class _Box extends StatelessWidget {
     final Color border = error
         ? Brand.error
         : active
-        ? Brand.maroon
+        ? Brand.primary
         : Brand.fieldBorder;
     return Container(
       height: 48,

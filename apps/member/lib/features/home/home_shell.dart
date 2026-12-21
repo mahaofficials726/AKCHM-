@@ -6,6 +6,7 @@ import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/widgets/brand_logo.dart';
+import '../../shared/widgets/motion.dart';
 import '../profile/profile_tab.dart';
 import '../registration/my_registrations_tab.dart';
 import '../services/services_tab.dart';
@@ -53,7 +54,7 @@ class HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Brand.cream,
+      backgroundColor: Brand.background,
       // The brand banner (logos and organisation name) stays at the top of
       // every tab; tabs below it no longer need the status-bar inset.
       body: Column(
@@ -71,7 +72,7 @@ class HomeShellState extends State<HomeShell> {
             child: MediaQuery.removePadding(
               context: context,
               removeTop: _index != 3,
-              child: IndexedStack(
+              child: FadeIndexedStack(
                 index: _index,
                 children: const <Widget>[
                   HomeTab(),
@@ -90,8 +91,8 @@ class HomeShellState extends State<HomeShell> {
         // Android gesture/navigation-bar inset below this height itself.
         data: NavigationBarThemeData(
           height: 64,
-          backgroundColor: Brand.maroon,
-          indicatorColor: Brand.gold,
+          backgroundColor: Brand.primary,
+          indicatorColor: Brand.accent,
           indicatorShape: const StadiumBorder(),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           labelPadding: const EdgeInsets.only(top: 2),
@@ -109,7 +110,7 @@ class HomeShellState extends State<HomeShell> {
             (Set<WidgetState> s) => IconThemeData(
               size: 22,
               color: s.contains(WidgetState.selected)
-                  ? Brand.maroonDeep
+                  ? Brand.deep
                   : Colors.white,
             ),
           ),
@@ -145,9 +146,9 @@ class HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The header banner: preserves the exact Kannada organisation name, subtitle,
-/// maroon/gold artwork, and Dr. B. R. Ambedkar portrait, while cleanly masking
-/// the old baked-in left emblem and rendering the admin-uploaded logo.
+/// The header banner, laid out as three separate slots so nothing overlaps:
+/// the admin-uploaded logo (whole, rectangular), the organisation name, and
+/// the Dr. B. R. Ambedkar portrait cut whole from the banner artwork.
 class BrandBanner extends ConsumerWidget {
   /// Creates the banner.
   const BrandBanner({super.key});
@@ -155,31 +156,39 @@ class BrandBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String? logoUrl = ref.watch(brandLogoUrlProvider).valueOrNull;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x2E4C0301),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+    return Semantics(
+      container: true,
+      label: 'ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ (ಪ್ರ.ಜಾ.) ಮಹಾಸಭಾ (ರಿ.) ರಾಜ್ಯ ಘಟಕ ಬೆಂಗಳೂರು',
+      child: Container(
+        decoration: const BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+          // The artwork's own maroon, so the portrait slot blends in.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0xFF8C020E),
+              Color(0xFF84010B),
+              Color(0xFF7C0007),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Color(0x2E4C0301),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
         child: AspectRatio(
           aspectRatio: Brand.bannerAspectRatio,
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints box) {
-              // Exact pixel bounds on the 460×132 banner artwork:
-              // - old emblem + gold outline ends at x = 89 (0.1935) and y = 113 (0.856)
-              // - Kannada text begins at x = 101 (0.2196)
-              // Mask x = 0..97, y = 0..121 with a feathered right edge so zero
-              // background logo, outline, or seam remains.
-              final double maskWidth = box.maxWidth * (99 / 460);
-              final double maskHeight = box.maxHeight * (122 / 132);
-              Widget fittedLine(String text, TextStyle style) => FittedBox(
+              final double h = box.maxHeight;
+              final double w = box.maxWidth;
+              final double pad = h * 0.07;
+              final double gap = w * 0.025;
+              Widget line(String text, TextStyle style) => FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   text,
@@ -189,138 +198,91 @@ class BrandBanner extends ConsumerWidget {
                   style: style,
                 ),
               );
-              return Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  const Image(
-                    image: Brand.banner,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    semanticLabel:
-                        'ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ (ಪ್ರ.ಜಾ.) ಮಹಾಸಭಾ (ರಿ.) ರಾಜ್ಯ ಘಟಕ ಬೆಂಗಳೂರು',
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    width: maskWidth,
-                    height: maskHeight,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[
-                            Color(0xFF8C020E),
-                            Color(0xFF84010B),
-                            Color(0xFF7C0007),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Subtle vertical feather at the right edge of the mask.
-                  Positioned(
-                    left: maskWidth - (box.maxWidth * 0.012),
-                    top: 0,
-                    width: box.maxWidth * 0.018,
-                    height: maskHeight,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: <Color>[Color(0xFF82010A), Color(0x0082010A)],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: box.maxWidth * 0.205,
-                    top: 0,
-                    width: box.maxWidth * 0.595,
-                    height: box.maxHeight,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[
-                            Color(0xFF8C020E),
-                            Color(0xFF84010B),
-                            Color(0xFF7C0007),
-                          ],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 3,
-                        ),
+              final TextStyle title = TextStyle(
+                color: Brand.gold,
+                fontWeight: FontWeight.w900,
+                height: 1.12,
+                fontSize: w * 0.034,
+              );
+              final TextStyle sub = TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                height: 1.12,
+                fontSize: w * 0.027,
+              );
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad),
+                child: Row(
+                  children: <Widget>[
+                    // 1. Logo: whole, rectangular, no ring or backing.
+                    BrandLogo(size: h - 2 * pad, imageUrl: logoUrl),
+                    SizedBox(width: gap),
+                    // 2. Organisation name: each line fitted to this column only.
+                    Expanded(
+                      child: ExcludeSemantics(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
-                            fittedLine(
-                              'ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ',
-                              TextStyle(
-                                color: Brand.gold,
-                                fontWeight: FontWeight.w900,
-                                height: 1.08,
-                                fontSize: box.maxWidth * 0.032,
-                              ),
-                            ),
-                            fittedLine(
+                            line('ಅಖಿಲ ಕರ್ನಾಟಕ ಚೆನ್ನದಾಸರ', title),
+                            line(
                               '(ಪ್ರ.ಜಾ.) ಮಹಾಸಭಾ (ರಿ.) ರಾಜ್ಯ ಘಟಕ ಬೆಂಗಳೂರು',
-                              TextStyle(
-                                color: Brand.gold,
-                                fontWeight: FontWeight.w900,
-                                height: 1.08,
-                                fontSize: box.maxWidth * 0.032,
-                              ),
+                              title,
                             ),
-                            SizedBox(height: box.maxHeight * 0.025),
-                            fittedLine(
-                              '(ಚೆನ್ನದಾಸರ್, ಹೊಲೆಯದಾಸರ್, ಮಾಲಾದಾಸರಿ,',
-                              TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                height: 1.08,
-                                fontSize: box.maxWidth * 0.025,
-                              ),
-                            ),
-                            fittedLine(
-                              'ಹೊಲೆಯದಾಸರಿ ಸಮುದಾಯಗಳ ಸಂಘಟನೆ)',
-                              TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                height: 1.08,
-                                fontSize: box.maxWidth * 0.025,
-                              ),
-                            ),
+                            SizedBox(height: h * 0.03),
+                            line('(ಚೆನ್ನದಾಸರ್, ಹೊಲೆಯದಾಸರ್, ಮಾಲಾದಾಸರಿ,', sub),
+                            line('ಹೊಲೆಯದಾಸರಿ ಸಮುದಾಯಗಳ ಸಂಘಟನೆ)', sub),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                  // The complete logo inside a circle: scaled to fit, never
-                  // cropped. The circle is centred in the masked emblem slot.
-                  Positioned(
-                    left: box.maxWidth * 0.012,
-                    top: 0,
-                    width: box.maxWidth * 0.186,
-                    height: box.maxHeight,
-                    child: Center(
-                      child: BrandLogo(
-                        size: box.maxWidth * 0.186 < box.maxHeight * 0.86
-                            ? box.maxWidth * 0.186
-                            : box.maxHeight * 0.86,
-                        imageUrl: logoUrl,
-                      ),
-                    ),
-                  ),
-                ],
+                    SizedBox(width: gap),
+                    // 3. Portrait: the artwork's round medallion, shown whole.
+                    _Portrait(size: h - 2 * pad),
+                  ],
+                ),
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Dr. B. R. Ambedkar medallion cut from the banner artwork: its gold ring
+/// spans x = 365..451, y = 22..108 of the 460 x 132 bitmap, so a 90-px square
+/// at (363, 20) holds the whole portrait and ring.
+class _Portrait extends StatelessWidget {
+  const _Portrait({required this.size});
+
+  final double size;
+
+  static const double _left = 363;
+  static const double _top = 20;
+  static const double _side = 90;
+
+  @override
+  Widget build(BuildContext context) {
+    final double k = size / _side;
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Positioned(
+              left: -_left * k,
+              top: -_top * k,
+              width: 460 * k,
+              height: 132 * k,
+              child: const Image(
+                image: Brand.banner,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ],
         ),
       ),
     );

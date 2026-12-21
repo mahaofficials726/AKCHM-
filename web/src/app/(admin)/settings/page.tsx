@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2, Upload } from "lucide-react";
+import { MemberAppTheme } from "@/components/app-theme";
 import { DataTable } from "@/components/data-table";
 import { fileUrl, loadOrganization } from "@/components/org";
 import { ConfirmDialog, Modal, useToast } from "@/components/overlay";
@@ -24,17 +25,22 @@ export default function SettingsPage() {
   );
 }
 
+type SettingsTab = "org" | "theme" | "locations";
+
 function SettingsScreen() {
-  const [tab, setTabState] = useState<"org" | "locations">(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "locations" ? "locations" : "org"));
-  const setTab = (t: "org" | "locations") => {
+  const [tab, setTabState] = useState<SettingsTab>(() => {
+    const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return q === "locations" || q === "theme" ? q : "org";
+  });
+  const setTab = (t: SettingsTab) => {
     setTabState(t);
     window.history.replaceState(null, "", `?tab=${t}`);
   };
   return (
     <>
       <PageHeader title="Settings" crumbs={[{ label: "Settings" }]} />
-      <div className="mb-5"><Tabs label="Settings sections" value={tab} onChange={setTab} tabs={[{ value: "org", label: "Organization" }, { value: "locations", label: "Locations" }]} /></div>
-      {tab === "org" ? <Organization /> : <Locations />}
+      <div className="mb-5"><Tabs label="Settings sections" value={tab} onChange={setTab} tabs={[{ value: "org", label: "Organization" }, { value: "theme", label: "Member app theme" }, { value: "locations", label: "Locations" }]} /></div>
+      <div key={tab} className="anim-fade">{tab === "org" ? <Organization /> : tab === "theme" ? <MemberAppTheme /> : <Locations />}</div>
     </>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useId, useState } from "react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy, Eye, EyeOff, Inbox, Loader2, RotateCw } from "lucide-react";
 import { errMsg } from "@/lib/api";
 import { statusLabel } from "@/lib/format";
@@ -11,11 +11,11 @@ export function cx(...c: (string | false | null | undefined)[]) {
 /* ---------- Button ---------- */
 type BtnVariant = "primary" | "secondary" | "tonal" | "text" | "danger" | "danger-outline";
 const BTN: Record<BtnVariant, string> = {
-  primary: "bg-navy text-white hover:bg-navy-2 disabled:bg-navy/50",
+  primary: "bg-navy text-white hover:bg-navy-2 hover:shadow-[0_6px_16px_-8px_rgba(16,27,58,0.55)] disabled:bg-navy/50 disabled:shadow-none",
   secondary: "bg-white text-navy border border-navy/25 hover:border-navy hover:bg-bg",
   tonal: "bg-royal/10 text-royal hover:bg-royal/15",
   text: "text-royal hover:bg-royal/8",
-  danger: "bg-danger text-white hover:bg-danger/90",
+  danger: "bg-danger text-white hover:bg-danger/90 hover:shadow-[0_6px_16px_-8px_rgba(210,63,63,0.55)] disabled:shadow-none",
   "danger-outline": "bg-white text-danger border border-danger/40 hover:bg-danger/5",
 };
 const SIZE = { lg: "h-[52px] px-5 text-[15px]", md: "h-10 px-4 text-sm", sm: "h-8 px-3 text-[13px]" };
@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+        "press inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60",
         BTN[variant],
         SIZE[size],
         full && "w-full",
@@ -54,7 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export function IconButton({ label, children, className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx("inline-flex size-9 items-center justify-center rounded-[10px] text-muted hover:bg-bg hover:text-ink", className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx("press inline-flex size-9 items-center justify-center rounded-[10px] text-muted hover:bg-bg hover:text-ink", className)} {...rest}>
       {children}
     </button>
   );
@@ -84,9 +84,10 @@ export function Field({
 
 export const inputCls = (err?: boolean) =>
   cx(
-    "h-10 w-full rounded-[10px] border bg-white px-3 text-sm text-ink placeholder:text-muted/80 outline-none transition-shadow",
-    "focus:border-royal focus:ring-4 focus:ring-royal/15 disabled:bg-bg disabled:text-muted",
-    err ? "border-danger" : "border-line",
+    "h-10 w-full rounded-[10px] border bg-white px-3 text-sm text-ink placeholder:text-muted/80 outline-none",
+    "transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--ease-out)]",
+    err ? "border-danger focus:ring-4 focus:ring-danger/15" : "border-line enabled:hover:border-[#C5D0E2] focus:border-royal focus:ring-4 focus:ring-royal/15",
+    "disabled:bg-bg disabled:text-muted",
   );
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label?: string; help?: string; error?: string; prefix?: string };
@@ -114,8 +115,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ l
         <div className="relative w-full">
           {input}
           {isPw && (
-            <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink">
-              {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted transition-colors duration-150 hover:text-ink">
+              {show ? <EyeOff key="off" className="anim-fade size-4" /> : <Eye key="on" className="anim-fade size-4" />}
             </button>
           )}
         </div>
@@ -171,9 +172,9 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50", checked ? "bg-royal" : "bg-line")}
+      className={cx("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ease-[var(--ease-out)] disabled:opacity-50", checked ? "bg-royal" : "bg-line hover:bg-[#D3DCEA]")}
     >
-      <span className={cx("inline-block size-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-5" : "translate-x-0.5")} />
+      <span className={cx("inline-block size-5 rounded-full bg-white shadow transition-transform duration-200 ease-[var(--ease-out)]", checked ? "translate-x-5" : "translate-x-0.5")} />
     </button>
   );
 }
@@ -188,7 +189,7 @@ export function YesNo({ label, value, onChange, allowAny = true }: { label: stri
         {opts.map((o) => {
           const on = (value ?? null) === o.v;
           return (
-            <button key={o.t} type="button" aria-pressed={on} onClick={() => onChange(o.v)} className={cx("flex-1 rounded-[8px] px-3 text-sm font-medium", on ? "bg-navy text-white" : "text-muted hover:text-ink")}>
+            <button key={o.t} type="button" aria-pressed={on} onClick={() => onChange(o.v)} className={cx("flex-1 rounded-[8px] px-3 text-sm font-medium transition-colors duration-150", on ? "bg-navy text-white" : "text-muted hover:bg-bg hover:text-ink")}>
               {o.t}
             </button>
           );
@@ -213,7 +214,7 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 
 export function EmptyState({ title, body, action, icon }: { title: string; body?: string; action?: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+    <div className="anim-fade flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
       <div className="mb-1 flex size-12 items-center justify-center rounded-full bg-royal/8 text-royal">{icon ?? <Inbox className="size-6" aria-hidden />}</div>
       <p className="font-display text-[15px] font-bold">{title}</p>
       {body && <p className="max-w-md text-sm text-muted">{body}</p>}
@@ -225,7 +226,7 @@ export function EmptyState({ title, body, action, icon }: { title: string; body?
 export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?: () => void; title?: string }) {
   const status = (error as { status?: number })?.status;
   return (
-    <div role="alert" className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+    <div role="alert" className="anim-fade flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
       <div className="mb-1 flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger"><AlertTriangle className="size-6" aria-hidden /></div>
       <p className="font-display text-[15px] font-bold">{title ?? (status === 403 ? "You do not have access to this" : "This could not be loaded")}</p>
       <p className="max-w-md text-sm text-muted">{errMsg(error)}</p>
@@ -268,7 +269,7 @@ export function IdBadge({ value, placeholder = "Not issued" }: { value?: string 
         type="button"
         aria-label={`Copy ${value}`}
         title="Copy"
-        className="rounded p-0.5 text-muted hover:text-ink"
+        className="rounded p-0.5 text-muted transition-colors duration-150 hover:text-ink"
         onClick={(e) => {
           e.stopPropagation();
           void navigator.clipboard?.writeText(value);
@@ -276,7 +277,7 @@ export function IdBadge({ value, placeholder = "Not issued" }: { value?: string 
           setTimeout(() => setDone(false), 1200);
         }}
       >
-        {done ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+        {done ? <Check key="done" className="anim-pop-left size-3.5 text-success" /> : <Copy key="copy" className="anim-fade size-3.5" />}
       </button>
     </span>
   );
@@ -311,9 +312,28 @@ export function DL({ items, cols = 2 }: { items: [string, React.ReactNode][]; co
 }
 
 /* ---------- Tabs ---------- */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; label: string }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // Position of the sliding underline; `ready` stays false until the first measure so it does not sweep in from 0.
+  const [bar, setBar] = useState<{ x: number; w: number; ready: boolean; animate: boolean }>({ x: 0, w: 0, ready: false, animate: false });
+  const measure = useCallback(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el) return;
+    setBar((b) => ({ x: el.offsetLeft, w: el.offsetWidth, ready: true, animate: b.ready }));
+  }, []);
+  const key = tabs.map((t) => `${t.value}:${t.label}:${t.count ?? ""}`).join("|");
+  useIsoLayoutEffect(measure, [measure, value, key]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+    <div ref={listRef} role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((t) => {
         const on = t.value === value;
         return (
@@ -328,13 +348,32 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
               if (e.key === "ArrowRight") onChange(tabs[(i + 1) % tabs.length].value);
               if (e.key === "ArrowLeft") onChange(tabs[(i - 1 + tabs.length) % tabs.length].value);
             }}
-            className={cx("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap", on ? "border-royal text-royal" : "border-transparent text-muted hover:text-ink")}
+            className={cx(
+              "-mb-px flex items-center gap-2 rounded-t-lg border-b-2 px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200",
+              on ? "text-royal" : "text-muted hover:bg-bg/70 hover:text-ink",
+              // Until the underline has been measured, the active tab draws its own border.
+              on && !bar.ready ? "border-royal" : "border-transparent",
+            )}
           >
             {t.label}
-            {t.count !== undefined && <span className={cx("num rounded-full px-1.5 text-xs", on ? "bg-royal/10" : "bg-bg")}>{t.count}</span>}
+            {t.count !== undefined && <span className={cx("num rounded-full px-1.5 text-xs transition-colors duration-200", on ? "bg-royal/10" : "bg-bg")}>{t.count}</span>}
           </button>
         );
       })}
+      <span
+        aria-hidden
+        className={cx("pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-royal", !bar.ready && "opacity-0", bar.animate && "transition-[transform,width] duration-[250ms] ease-[var(--ease-out)]")}
+        style={{ width: bar.w, transform: `translateX(${bar.x}px)` }}
+      />
+    </div>
+  );
+}
+
+/** Animated expand/collapse region. Content stays mounted, so it keeps its state while hidden. */
+export function Collapse({ open, children, className, id }: { open: boolean; children: React.ReactNode; className?: string; id?: string }) {
+  return (
+    <div id={id} className={cx("expand-region", className)} data-open={open} aria-hidden={!open || undefined} inert={!open || undefined}>
+      <div>{children}</div>
     </div>
   );
 }

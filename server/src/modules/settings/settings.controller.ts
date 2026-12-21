@@ -8,6 +8,7 @@ import { config } from '../../common/config';
 import { notFound } from '../../common/errors';
 import { checkImage, fileUrl, store } from '../../common/files';
 import { PrismaService } from '../../common/prisma.service';
+import { APP_THEMES, APP_THEME_IDS, DEFAULT_APP_THEME, publishedTheme } from '../../domain/app-theme';
 
 export const PLATFORMS = ['FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'X', 'WHATSAPP', 'LINKEDIN', 'TELEGRAM', 'WEBSITE', 'OTHER'];
 const trimNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? (value.trim() === '' ? null : value.trim()) : value);
@@ -29,6 +30,7 @@ class LinkPatchDto {
   @IsOptional() @IsBoolean() enabled?: boolean;
   @IsOptional() @IsInt() @Min(0) sortOrder?: number;
 }
+class AppThemeDto { @IsIn(APP_THEME_IDS, { message: 'Choose one of the available themes.' }) themeId: string }
 class OrderDto { @IsArray() @ArrayMaxSize(100) @IsString({ each: true }) ids: string[] }
 
 @Controller('settings')
@@ -74,6 +76,24 @@ export class SettingsController {
     await this.prisma.organizationSettings.update({ where: { id: 'default' }, data: { logoPath: null } });
     await this.audit.log(u.actor, 'settings.logoRemove', 'OrganizationSettings', 'default', 'Removed the logo');
     return this.current();
+  }
+
+  // ── Member-app theme (app-wide default published to every member; not a personal preference)
+  private async themeState() {
+    const s = await this.prisma.organizationSettings.upsert({ where: { id: 'default' }, create: { id: 'default' }, update: {} });
+    return { current: publishedTheme(s), presets: APP_THEMES, defaultId: DEFAULT_APP_THEME, updatedAt: s.appThemeUpdatedAt };
+  }
+
+  @Get('app-theme') @RequirePermission('settings.read')
+  appTheme() { return this.themeState(); }
+
+  @Put('app-theme') @RequirePermission('settings.update')
+  async setAppTheme(@Body() b: AppThemeDto, @CurrentUser() u: AuthUser) {
+    const before = await this.themeState();
+    await this.prisma.organizationSettings.update({ where: { id: 'default' }, data: { appTheme: b.themeId, appThemeUpdatedAt: new Date() } });
+    const after = await this.themeState();
+    await this.audit.log(u.actor, 'settings.appTheme', 'OrganizationSettings', 'default', `Published the ${after.current.name} theme to the member app`, { before: { appTheme: before.current.id }, after: { appTheme: after.current.id } });
+    return after;
   }
 
   @Get('social-links') @RequirePermission('settings.read')

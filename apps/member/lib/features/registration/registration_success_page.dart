@@ -30,7 +30,7 @@ class RegistrationSuccessPage extends StatelessWidget {
             flex: 2,
             child: Text(
               t(context, k),
-              style: const TextStyle(fontSize: 15, color: Brand.inkMuted),
+              style: TextStyle(fontSize: 15, color: Brand.inkMuted),
             ),
           ),
           Expanded(
@@ -38,7 +38,7 @@ class RegistrationSuccessPage extends StatelessWidget {
             child: SelectableText(
               v,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: Brand.ink,
@@ -49,7 +49,7 @@ class RegistrationSuccessPage extends StatelessWidget {
       ),
     );
     return Scaffold(
-      backgroundColor: Brand.cream,
+      backgroundColor: Brand.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -68,11 +68,11 @@ class RegistrationSuccessPage extends StatelessWidget {
                   Text(
                     t(context, 'Registration Submitted'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamilyFallback: Brand.serifFallback,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
-                      color: Brand.maroon,
+                      color: Brand.primary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -83,7 +83,7 @@ class RegistrationSuccessPage extends StatelessWidget {
                       <String, Object?>{'name': name},
                     ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.45,
                       color: Brand.ink,
@@ -98,7 +98,7 @@ class RegistrationSuccessPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: const BorderRadius.all(Radius.circular(14)),
-                      border: Border.all(color: const Color(0xFFEBD9D3)),
+                      border: Border.all(color: Brand.hairline),
                     ),
                     child: Column(
                       children: <Widget>[

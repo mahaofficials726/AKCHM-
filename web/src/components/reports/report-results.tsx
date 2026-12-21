@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton, cx } from "@/components/ui";
 import type { RunResult } from "./types";
 
@@ -80,11 +80,11 @@ export function ResultsTable({
               const isOpen = open.has(r._id);
               return (
                 <Fragment key={r._id}>
-                  <tr className="hover:bg-bg/70">
+                  <tr className="transition-colors duration-150 hover:bg-bg/70">
                     {fam && (
                       <td className="border-b border-line px-2 py-1.5">
-                        <button type="button" onClick={() => toggle(r._id)} aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} people of ${String(r.familyCode ?? r.headName ?? "family")}`} className="rounded-md p-1 text-royal hover:bg-royal/10">
-                          {isOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                        <button type="button" onClick={() => toggle(r._id)} aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} people of ${String(r.familyCode ?? r.headName ?? "family")}`} className="press rounded-md p-1 text-royal hover:bg-royal/10">
+                          <ChevronDown className={cx("size-4 transition-transform duration-200", isOpen && "rotate-180")} />
                         </button>
                       </td>
                     )}
@@ -96,7 +96,7 @@ export function ResultsTable({
                   </tr>
                   {fam && isOpen && (
                     <tr>
-                      <td colSpan={res.columns.length + 1} className="border-b border-line bg-bg/60 px-4 py-3">
+                      <td colSpan={res.columns.length + 1} className="anim-fade border-b border-line bg-bg/60 px-4 py-3">
                         {!r._members?.length ? <p className="text-sm text-muted">No linked people.</p> : (
                           <table className="text-[13px]" aria-label={`People of ${String(r.familyCode ?? "family")}`}>
                             <thead><tr>{linkedColumns.map((c) => <th key={c.key} scope="col" className="eyebrow px-3 py-1.5 text-left">{c.label}</th>)}</tr></thead>

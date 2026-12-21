@@ -37,8 +37,8 @@ class _PolicyPageState extends ConsumerState<PolicyPage> {
         future: _doc,
         builder: (BuildContext context, AsyncSnapshot<PolicyDoc?> snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: Brand.maroon),
+            return Center(
+              child: CircularProgressIndicator(color: Brand.primary),
             );
           }
           if (snap.hasError) {
@@ -75,10 +75,10 @@ class _PolicyPageState extends ConsumerState<PolicyPage> {
               children: <Widget>[
                 Text(
                   t(context, doc.title),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: Brand.maroon,
+                    color: Brand.primary,
                   ),
                 ),
                 const SizedBox(height: 12),

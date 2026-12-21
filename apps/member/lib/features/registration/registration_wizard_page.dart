@@ -323,7 +323,7 @@ class _RegistrationWizardPageState
             child: Text(t(context, 'Discard')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
+            style: FilledButton.styleFrom(backgroundColor: Brand.primary),
             onPressed: () => Navigator.pop(context, 'save'),
             child: Text(t(context, 'Save draft')),
           ),
@@ -353,7 +353,7 @@ class _RegistrationWizardPageState
         }
       },
       child: Scaffold(
-        backgroundColor: Brand.cream,
+        backgroundColor: Brand.background,
         body: SafeArea(
           child: switch ((config, profile)) {
             (
@@ -372,9 +372,7 @@ class _RegistrationWizardPageState
                   ..invalidate(profileProvider);
               },
             ),
-            _ => const Center(
-              child: CircularProgressIndicator(color: Brand.maroon),
-            ),
+            _ => Center(child: CircularProgressIndicator(color: Brand.primary)),
           },
         ),
       ),
@@ -579,7 +577,7 @@ class _RegistrationWizardPageState
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
             t(context, 'Please verify your information before submitting.'),
-            style: const TextStyle(fontSize: 15, color: Brand.ink),
+            style: TextStyle(fontSize: 15, color: Brand.ink),
           ),
         ),
         for (final (int step, List<(String, String)> rows)
@@ -599,9 +597,9 @@ class _RegistrationWizardPageState
             Checkbox(
               key: const ValueKey<String>('declaration'),
               value: _declared,
-              activeColor: Brand.maroon,
+              activeColor: Brand.primary,
               side: BorderSide(
-                color: _declareError ? Brand.error : Brand.maroon,
+                color: _declareError ? Brand.error : Brand.primary,
                 width: 1.5,
               ),
               onChanged: (bool? v) => setState(() {
@@ -661,16 +659,16 @@ class _Header extends StatelessWidget {
               IconButton(
                 tooltip: t(context, 'Back'),
                 onPressed: onBack,
-                icon: const Icon(Icons.arrow_back_rounded, color: Brand.maroon),
+                icon: Icon(Icons.arrow_back_rounded, color: Brand.primary),
               ),
               Expanded(
                 child: Text(
                   t(context, title),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamilyFallback: Brand.serifFallback,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
-                    color: Brand.maroon,
+                    color: Brand.primary,
                   ),
                 ),
               ),
@@ -683,7 +681,7 @@ class _Header extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '${t(context, 'Step')} ${step + 1} ${t(context, 'of')} 8 : ${t(context, stepTitle)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Brand.ink,
@@ -701,9 +699,7 @@ class _Header extends StatelessWidget {
                           child: Container(
                             height: 5,
                             decoration: BoxDecoration(
-                              color: i <= step
-                                  ? Brand.maroon
-                                  : const Color(0xFFE6D3CE),
+                              color: i <= step ? Brand.primary : Brand.hairline,
                               borderRadius: const BorderRadius.all(
                                 Radius.circular(3),
                               ),
@@ -744,8 +740,8 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: const BoxDecoration(
-        color: Brand.cream,
+      decoration: BoxDecoration(
+        color: Brand.background,
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: Color(0x1A000000),
@@ -765,9 +761,9 @@ class _BottomBar extends StatelessWidget {
                   key: const ValueKey<String>('saveDraft'),
                   onPressed: savingDraft ? null : onDraft,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Brand.maroon,
+                    foregroundColor: Brand.primary,
                     backgroundColor: Colors.white,
-                    side: const BorderSide(color: Brand.maroon, width: 1.5),
+                    side: BorderSide(color: Brand.primary, width: 1.5),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.all(Radius.circular(18)),
                     ),
@@ -823,9 +819,7 @@ class _ReviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(12)),
-        border: Border.all(
-          color: complete ? const Color(0xFFEBD9D3) : Brand.error,
-        ),
+        border: Border.all(color: complete ? Brand.hairline : Brand.error),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -843,7 +837,7 @@ class _ReviewCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Brand.ink,
@@ -855,7 +849,7 @@ class _ReviewCard extends StatelessWidget {
                   'title': title,
                 }),
                 onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined, color: Brand.maroon),
+                icon: Icon(Icons.edit_outlined, color: Brand.primary),
               ),
             ],
           ),
@@ -865,11 +859,11 @@ class _ReviewCard extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   text: '$k: ',
-                  style: const TextStyle(color: Brand.inkMuted),
+                  style: TextStyle(color: Brand.inkMuted),
                   children: <InlineSpan>[
                     TextSpan(
                       text: v,
-                      style: const TextStyle(color: Brand.ink),
+                      style: TextStyle(color: Brand.ink),
                     ),
                   ],
                 ),
@@ -896,7 +890,7 @@ class _LoadError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.cloud_off_rounded, size: 48, color: Brand.maroon),
+            Icon(Icons.cloud_off_rounded, size: 48, color: Brand.primary),
             const SizedBox(height: 12),
             Text(
               t(context, message),
@@ -906,7 +900,7 @@ class _LoadError extends StatelessWidget {
             const SizedBox(height: 16),
             if (onRetry != null)
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
+                style: FilledButton.styleFrom(backgroundColor: Brand.primary),
                 onPressed: onRetry,
                 child: Text(t(context, 'Retry')),
               ),

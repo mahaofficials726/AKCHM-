@@ -25,7 +25,7 @@ InputDecoration brandDecoration({
   Widget? suffix,
 }) => InputDecoration(
   hintText: hint,
-  hintStyle: const TextStyle(fontSize: 16, color: Brand.inkMuted),
+  hintStyle: TextStyle(fontSize: 16, color: Brand.inkMuted),
   errorText: error,
   errorStyle: const TextStyle(fontSize: 13, color: Brand.error),
   errorMaxLines: 2,
@@ -33,15 +33,15 @@ InputDecoration brandDecoration({
   fillColor: Colors.white,
   isDense: true,
   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-  prefixIcon: icon == null ? null : Icon(icon, size: 22, color: Brand.maroon),
+  prefixIcon: icon == null ? null : Icon(icon, size: 22, color: Brand.primary),
   prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: 48),
   suffixIcon: suffix,
   border: _border(Brand.fieldBorder),
   enabledBorder: _border(Brand.fieldBorder),
-  focusedBorder: _border(Brand.maroon, 1.6),
+  focusedBorder: _border(Brand.primary, 1.6),
   errorBorder: _border(Brand.error),
   focusedErrorBorder: _border(Brand.error, 1.6),
-  disabledBorder: _border(const Color(0xFFE2D3CF)),
+  disabledBorder: _border(Brand.hairline),
 );
 
 /// Field caption with a red asterisk when [required].
@@ -70,7 +70,7 @@ class RequiredLabel extends StatelessWidget {
               ),
           ],
         ),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: Brand.ink,
@@ -193,9 +193,9 @@ class PickerField<T> extends StatelessWidget {
                     decoration: brandDecoration(
                       icon: icon,
                       error: error,
-                      suffix: const Icon(
+                      suffix: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: Brand.maroon,
+                        color: Brand.primary,
                       ),
                     ).copyWith(enabled: enabled),
                     child: Text(
@@ -347,7 +347,7 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: const BorderRadius.all(Radius.circular(12)),
-              border: Border.all(color: const Color(0xFFE6CFC9)),
+              border: Border.all(color: Brand.hairline),
             ),
             child: _content(snap, all, shown, search),
           ),
@@ -382,13 +382,13 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
   ) {
     final _DropdownRoute<T> r = widget.route;
     if (snap.connectionState != ConnectionState.done) {
-      return const Center(
+      return Center(
         child: SizedBox(
           width: 26,
           height: 26,
           child: CircularProgressIndicator(
             strokeWidth: 2.6,
-            color: Brand.maroon,
+            color: Brand.primary,
           ),
         ),
       );
@@ -406,7 +406,7 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
                   'Could not load the list. Check your connection and try again.',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: Brand.ink),
+                style: TextStyle(fontSize: 13.5, color: Brand.ink),
               ),
               TextButton(
                 onPressed: () => setState(() => _items = r.load()),
@@ -421,7 +421,7 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
       return Center(
         child: Text(
           t(context, 'No entries yet.'),
-          style: const TextStyle(fontSize: 14, color: Brand.inkMuted),
+          style: TextStyle(fontSize: 14, color: Brand.inkMuted),
         ),
       );
     }
@@ -443,7 +443,7 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
               ? Center(
                   child: Text(
                     t(context, 'No entries yet.'),
-                    style: const TextStyle(fontSize: 14, color: Brand.inkMuted),
+                    style: TextStyle(fontSize: 14, color: Brand.inkMuted),
                   ),
                 )
               : Scrollbar(
@@ -458,7 +458,7 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
                       return InkWell(
                         onTap: () => Navigator.of(context).pop(item),
                         child: Container(
-                          color: on ? Brand.creamSelected : null,
+                          color: on ? Brand.selected : null,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Row(
                             children: <Widget>[
@@ -472,15 +472,15 @@ class _DropdownPanelState<T> extends State<_DropdownPanel<T>> {
                                     fontWeight: on
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    color: on ? Brand.maroon : Brand.ink,
+                                    color: on ? Brand.primary : Brand.ink,
                                   ),
                                 ),
                               ),
                               if (on)
-                                const Icon(
+                                Icon(
                                   Icons.check_rounded,
                                   size: 20,
-                                  color: Brand.maroon,
+                                  color: Brand.primary,
                                 ),
                             ],
                           ),
@@ -564,7 +564,10 @@ class RadioRow<T> extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              Radio<T>(value: c.key, activeColor: Brand.maroon),
+                              Radio<T>(
+                                value: c.key,
+                                activeColor: Brand.primary,
+                              ),
                               // Options sit side by side; a label too long for
                               // the line wraps instead of overflowing.
                               ConstrainedBox(
@@ -573,7 +576,7 @@ class RadioRow<T> extends StatelessWidget {
                                 ),
                                 child: Text(
                                   t(context, c.value),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     color: Brand.ink,
                                   ),
@@ -758,9 +761,9 @@ class SectionCard extends StatelessWidget {
       color: Colors.white,
       elevation: 1.5,
       shadowColor: const Color(0x40000000),
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(14)),
-        side: BorderSide(color: Color(0xFFEBD9D3)),
+        side: BorderSide(color: Brand.hairline),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -772,8 +775,8 @@ class SectionCard extends StatelessWidget {
                 Container(
                   width: 30,
                   height: 30,
-                  decoration: const BoxDecoration(
-                    color: Brand.maroon,
+                  decoration: BoxDecoration(
+                    color: Brand.primary,
                     borderRadius: BorderRadius.all(Radius.circular(8)),
                   ),
                   child: Icon(icon, size: 18, color: Colors.white),
@@ -782,10 +785,10 @@ class SectionCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     t(context, title),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Brand.maroon,
+                      color: Brand.primary,
                     ),
                   ),
                 ),

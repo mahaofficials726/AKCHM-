@@ -78,7 +78,7 @@ class ServiceDetailPage extends ConsumerWidget {
 
   List<Widget> _textPictureText(String description) {
     final (String first, String rest) = splitDescription(description);
-    const TextStyle style = TextStyle(
+    final TextStyle style = TextStyle(
       fontSize: 15.5,
       height: 1.6,
       color: Brand.ink,
@@ -91,10 +91,10 @@ class ServiceDetailPage extends ConsumerWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE9C27A), width: 1.2),
-            boxShadow: const <BoxShadow>[
+            border: Border.all(color: Brand.hairline, width: 1.2),
+            boxShadow: <BoxShadow>[
               BoxShadow(
-                color: Color(0x267E030D),
+                color: Brand.primary.withValues(alpha: 0.15),
                 blurRadius: 14,
                 offset: Offset(0, 5),
               ),
@@ -118,20 +118,18 @@ class ServiceDetailPage extends ConsumerWidget {
     final ServiceDetail d =
         detail?.valueOrNull ?? ServiceDetail(description: service.description);
     return Scaffold(
-      backgroundColor: Brand.cream,
+      backgroundColor: Brand.background,
       body: CustomScrollView(
         slivers: <Widget>[
           SliverAppBar(
             pinned: true,
-            backgroundColor: Brand.maroon,
+            backgroundColor: Brand.primary,
             foregroundColor: Colors.white,
             title: Text(
               t(context, 'Our Services'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
-            shape: const Border(
-              bottom: BorderSide(color: Brand.gold, width: 2),
-            ),
+            shape: Border(bottom: BorderSide(color: Brand.accent, width: 2)),
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -142,35 +140,35 @@ class ServiceDetailPage extends ConsumerWidget {
                   if (service.category != null)
                     Text(
                       service.category!.toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         letterSpacing: 1.4,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFFB07A10),
+                        color: Brand.primary,
                       ),
                     ),
                   Text(
                     service.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamilyFallback: Brand.serifFallback,
                       fontSize: 28,
                       height: 1.2,
                       fontWeight: FontWeight.w800,
-                      color: Brand.maroon,
+                      color: Brand.primary,
                     ),
                   ),
                   Container(
                     width: 56,
                     height: 2.5,
                     margin: const EdgeInsets.only(top: 8, bottom: 14),
-                    color: Brand.gold,
+                    color: Brand.accent,
                   ),
                   if (detail?.isLoading ?? false)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: LinearProgressIndicator(
-                        color: Brand.maroon,
-                        backgroundColor: Brand.creamSelected,
+                        color: Brand.primary,
+                        backgroundColor: Brand.selected,
                       ),
                     ),
                   // Description, then the picture, then the rest of it.
@@ -194,7 +192,7 @@ class ServiceDetailPage extends ConsumerWidget {
                       title: 'How to apply',
                       child: Text(
                         d.instructions!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           height: 1.5,
                           color: Brand.ink,
@@ -239,12 +237,12 @@ class ServiceDetailPage extends ConsumerWidget {
                                 childrenPadding: const EdgeInsets.only(
                                   bottom: 10,
                                 ),
-                                iconColor: Brand.maroon,
-                                collapsedIconColor: Brand.maroon,
+                                iconColor: Brand.primary,
+                                collapsedIconColor: Brand.primary,
                                 expandedAlignment: Alignment.centerLeft,
                                 title: Text(
                                   q,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: Brand.ink,
@@ -253,7 +251,7 @@ class ServiceDetailPage extends ConsumerWidget {
                                 children: <Widget>[
                                   Text(
                                     a,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14.5,
                                       height: 1.5,
                                       color: Brand.inkMuted,
@@ -331,11 +329,11 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget artwork = DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
+          colors: <Color>[Brand.primaryBright, Brand.deep],
         ),
       ),
       child: Stack(
@@ -358,10 +356,10 @@ class _Hero extends StatelessWidget {
               height: 92,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0x33F1AF35),
-                border: Border.all(color: Brand.gold, width: 2),
+                color: Brand.accent.withValues(alpha: 0.20),
+                border: Border.all(color: Brand.accent, width: 2),
               ),
-              child: Icon(service.icon, size: 48, color: Brand.gold),
+              child: Icon(service.icon, size: 48, color: Brand.accent),
             ),
           ),
         ],
@@ -376,12 +374,15 @@ class _Hero extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => artwork,
         ),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.center,
-              colors: <Color>[Color(0x994C0301), Color(0x004C0301)],
+              colors: <Color>[
+                Brand.deep.withValues(alpha: 0.60),
+                Brand.deep.withValues(alpha: 0),
+              ],
             ),
           ),
         ),
@@ -401,15 +402,15 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Divider(color: Color(0xFFE8CFA5), height: 1),
+        Divider(color: Brand.hairline, height: 1),
         const SizedBox(height: 16),
         Text(
           t(context, title),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamilyFallback: Brand.serifFallback,
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Brand.maroon,
+            color: Brand.primary,
           ),
         ),
         const SizedBox(height: 8),
@@ -433,18 +434,14 @@ class _Bullets extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8, right: 10),
-                child: Icon(Icons.circle, size: 7, color: Brand.gold),
+                child: Icon(Icons.circle, size: 7, color: Brand.accent),
               ),
               Expanded(
                 child: Text(
                   item,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: Brand.ink,
-                  ),
+                  style: TextStyle(fontSize: 15, height: 1.5, color: Brand.ink),
                 ),
               ),
             ],
@@ -464,13 +461,10 @@ class _ContactRow extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Row(
       children: <Widget>[
-        Icon(icon, size: 20, color: Brand.maroon),
+        Icon(icon, size: 20, color: Brand.primary),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 15, color: Brand.ink),
-          ),
+          child: Text(text, style: TextStyle(fontSize: 15, color: Brand.ink)),
         ),
       ],
     ),

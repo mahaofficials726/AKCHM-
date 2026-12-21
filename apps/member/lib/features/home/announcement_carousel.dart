@@ -122,9 +122,7 @@ class _AnnouncementCarouselState extends State<AnnouncementCarousel> {
                           height: 9,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i == _index
-                                ? Brand.maroon
-                                : const Color(0xFFEBD3B0),
+                            color: i == _index ? Brand.primary : Brand.hairline,
                           ),
                         ),
                       ),
@@ -154,8 +152,8 @@ class AnnouncementBanner extends StatelessWidget {
   /// Opens it in full.
   final VoidCallback onOpen;
 
-  static const Color _goldLight = Color(0xFFF6D58A);
-  static const Color _goldDeep = Color(0xFFC8902E);
+  static Color get _goldLight => Brand.onDeepHighlight;
+  static Color get _goldDeep => Brand.ornament;
 
   @override
   Widget build(BuildContext context) {
@@ -169,18 +167,18 @@ class AnnouncementBanner extends StatelessWidget {
         final double k = (w / 480).clamp(0.68, 1.25);
         final double split = w * 0.46; // where the photo ends
         final Widget artwork = DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
+              colors: <Color>[Brand.primaryBright, Brand.deep],
             ),
           ),
           child: Center(
             child: Icon(
               Icons.campaign_rounded,
               size: 56 * k,
-              color: Brand.gold,
+              color: Brand.accent,
             ),
           ),
         );
@@ -196,10 +194,10 @@ class AnnouncementBanner extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: const Color(0xFFFFF8EC),
-                  boxShadow: const <BoxShadow>[
+                  color: Brand.tint,
+                  boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: Color(0x267E030D),
+                      color: Brand.primary.withValues(alpha: 0.15),
                       blurRadius: 14,
                       offset: Offset(0, 5),
                     ),
@@ -207,10 +205,7 @@ class AnnouncementBanner extends StatelessWidget {
                 ),
                 foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFFE9C27A),
-                    width: 1.4,
-                  ),
+                  border: Border.all(color: Brand.hairline, width: 1.4),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -258,7 +253,7 @@ class AnnouncementBanner extends StatelessWidget {
                                     Icon(
                                       Icons.calendar_month_rounded,
                                       size: 19 * k,
-                                      color: Brand.maroon,
+                                      color: Brand.primary,
                                     ),
                                     SizedBox(width: 5 * k),
                                     Text(
@@ -283,7 +278,7 @@ class AnnouncementBanner extends StatelessWidget {
                                     Icon(
                                       Icons.location_on_rounded,
                                       size: 19 * k,
-                                      color: Brand.maroon,
+                                      color: Brand.primary,
                                     ),
                                     SizedBox(width: 3 * k),
                                     Text(
@@ -309,7 +304,7 @@ class AnnouncementBanner extends StatelessWidget {
                                 fontStyle: FontStyle.italic,
                                 fontSize: 14.5 * k,
                                 height: 1.3,
-                                color: Brand.maroon,
+                                color: Brand.primary,
                               ),
                             ),
                           _Ornament(width: 150 * k),
@@ -355,10 +350,10 @@ class _PanelPainter extends CustomPainter {
     canvas.drawPath(
       panel,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFFFFAF1), Color(0xFFFBEBD0)],
+          colors: <Color>[Brand.tint, Brand.tintStrong],
         ).createShader(Offset.zero & size),
     );
     canvas.drawPath(
@@ -366,7 +361,7 @@ class _PanelPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.2
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
@@ -403,12 +398,12 @@ class _Pill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(40),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Brand.maroonBright, Brand.maroonDeep],
+          colors: <Color>[Brand.primaryBright, Brand.deep],
         ),
-        border: Border.all(color: const Color(0xFFE9C27A), width: 1.2),
+        border: Border.all(color: Brand.hairline, width: 1.2),
       ),
       child: Text(
         text,
@@ -440,8 +435,8 @@ class _Ornament extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: left
-                ? const <Color>[Color(0x00C8902E), Color(0xFFC8902E)]
-                : const <Color>[Color(0xFFC8902E), Color(0x00C8902E)],
+                ? <Color>[Brand.ornament.withValues(alpha: 0), Brand.ornament]
+                : <Color>[Brand.ornament, Brand.ornament.withValues(alpha: 0)],
           ),
         ),
       ),
@@ -455,11 +450,7 @@ class _Ornament extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Transform.rotate(
               angle: 0.785398,
-              child: Container(
-                width: 7,
-                height: 7,
-                color: const Color(0xFFD9A441),
-              ),
+              child: Container(width: 7, height: 7, color: Brand.ornament),
             ),
           ),
           line(false),
@@ -494,14 +485,14 @@ class _Button extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(40),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFF8E0A15), Brand.maroonDeep],
+              colors: <Color>[Brand.primaryBright, Brand.deep],
             ),
-            boxShadow: const <BoxShadow>[
+            boxShadow: <BoxShadow>[
               BoxShadow(
-                color: Color(0x404C0301),
+                color: Brand.deep.withValues(alpha: 0.25),
                 blurRadius: 6,
                 offset: Offset(0, 3),
               ),
@@ -546,21 +537,21 @@ class _PinnedTag extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8 * k, vertical: 3 * k),
       decoration: BoxDecoration(
-        color: Brand.creamSelected,
+        color: Brand.selected,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Brand.gold, width: 0.9),
+        border: Border.all(color: Brand.accent, width: 0.9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.push_pin_rounded, size: 12 * k, color: Brand.maroon),
+          Icon(Icons.push_pin_rounded, size: 12 * k, color: Brand.primary),
           SizedBox(width: 3 * k),
           Text(
             t(context, 'Pinned'),
             style: TextStyle(
               fontSize: 11.5 * k,
               fontWeight: FontWeight.w800,
-              color: Brand.maroon,
+              color: Brand.primary,
             ),
           ),
         ],

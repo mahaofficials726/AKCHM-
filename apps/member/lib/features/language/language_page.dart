@@ -39,17 +39,17 @@ class _LanguagePageState extends ConsumerState<LanguagePage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Brand.maroonDeep,
+        systemNavigationBarColor: Brand.deep,
       ),
       child: Scaffold(
-        backgroundColor: Brand.cream,
+        backgroundColor: Brand.background,
         body: CustomScrollView(
           slivers: <Widget>[
             SliverFillRemaining(
               hasScrollBody: false,
               child: Column(
                 children: <Widget>[
-                  Container(height: topInset, color: Brand.maroonTop),
+                  Container(height: topInset, color: Brand.artworkTop),
                   const AspectRatio(
                     aspectRatio: Brand.headerAspectRatio,
                     child: Image(
@@ -74,9 +74,8 @@ class _LanguagePageState extends ConsumerState<LanguagePage> {
                             nativeName: 'ಕನ್ನಡ',
                             englishName: 'Kannada',
                             selected: _selected == AppLanguage.kannada,
-                            onTap: () => setState(
-                              () => _selected = AppLanguage.kannada,
-                            ),
+                            onTap: () =>
+                                setState(() => _selected = AppLanguage.kannada),
                           ),
                           const SizedBox(height: 12),
                           _LanguageOption(
@@ -84,9 +83,8 @@ class _LanguagePageState extends ConsumerState<LanguagePage> {
                             nativeName: 'ಇಂಗ್ಲಿಷ್',
                             englishName: 'English',
                             selected: _selected == AppLanguage.english,
-                            onTap: () => setState(
-                              () => _selected = AppLanguage.english,
-                            ),
+                            onTap: () =>
+                                setState(() => _selected = AppLanguage.english),
                           ),
                           const SizedBox(height: 20),
                           Padding(
@@ -110,7 +108,7 @@ class _LanguagePageState extends ConsumerState<LanguagePage> {
                   // Carries the footer's maroon under the gesture bar.
                   Container(
                     height: MediaQuery.paddingOf(context).bottom,
-                    color: Brand.maroonDeep,
+                    color: Brand.deep,
                   ),
                 ],
               ),
@@ -127,7 +125,7 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: <Widget>[
         Text(
           'Select Language',
@@ -137,7 +135,7 @@ class _Heading extends StatelessWidget {
             fontSize: 30,
             height: 1.2,
             fontWeight: FontWeight.w800,
-            color: Brand.maroon,
+            color: Brand.primary,
           ),
         ),
         SizedBox(height: 2),
@@ -148,7 +146,7 @@ class _Heading extends StatelessWidget {
             fontSize: 18,
             height: 1.4,
             fontWeight: FontWeight.w700,
-            color: Brand.maroon,
+            color: Brand.primary,
           ),
         ),
       ],
@@ -183,16 +181,13 @@ class _LanguageOption extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
-          color: selected ? Brand.creamSelected : Brand.cream,
+          color: selected ? Brand.selected : Brand.background,
           borderRadius: radius,
-          border: Border.all(
-            color: Brand.maroon,
-            width: selected ? 1.5 : 1,
-          ),
+          border: Border.all(color: Brand.primary, width: selected ? 1.5 : 1),
           boxShadow: selected
-              ? const <BoxShadow>[
+              ? <BoxShadow>[
                   BoxShadow(
-                    color: Color(0x337E030D),
+                    color: Brand.primary.withValues(alpha: 0.20),
                     offset: Offset(0, 2),
                     blurRadius: 4,
                   ),
@@ -213,7 +208,7 @@ class _LanguageOption extends StatelessWidget {
                     width: 1.5,
                     height: 40,
                     margin: const EdgeInsets.symmetric(horizontal: 16),
-                    color: Brand.maroon,
+                    color: Brand.primary,
                   ),
                   Expanded(
                     child: Column(
@@ -222,20 +217,20 @@ class _LanguageOption extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           nativeName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             height: 1.3,
                             fontWeight: FontWeight.w700,
-                            color: Brand.maroon,
+                            color: Brand.primary,
                           ),
                         ),
                         Text(
                           englishName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             height: 1.3,
                             fontWeight: FontWeight.w600,
-                            color: Brand.maroon,
+                            color: Brand.primary,
                           ),
                         ),
                       ],
@@ -264,16 +259,16 @@ class _Badge extends StatelessWidget {
       width: 44,
       height: 44,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Brand.maroonBright, Brand.maroon],
+          colors: <Color>[Brand.primaryBright, Brand.primary],
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x407E030D),
+            color: Brand.primary.withValues(alpha: 0.25),
             offset: Offset(0, 2),
             blurRadius: 3,
           ),
@@ -305,8 +300,8 @@ class _SelectionMark extends StatelessWidget {
       height: 28,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? Brand.maroonBright : Colors.white,
-        border: Border.all(color: Brand.maroon, width: 1.5),
+        color: selected ? Brand.primaryBright : Colors.white,
+        border: Border.all(color: Brand.primary, width: 1.5),
       ),
       child: selected
           ? const Icon(Icons.check_rounded, size: 20, color: Colors.white)

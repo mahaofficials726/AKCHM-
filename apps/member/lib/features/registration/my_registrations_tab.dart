@@ -73,7 +73,7 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
             child: Text(t(context, 'Cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
+            style: FilledButton.styleFrom(backgroundColor: Brand.primary),
             onPressed: () => Navigator.pop(context, true),
             child: Text(t(context, 'Delete')),
           ),
@@ -102,10 +102,10 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
       myRegistrationsProvider,
     );
     return Scaffold(
-      backgroundColor: Brand.cream,
+      backgroundColor: Brand.background,
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey<String>('newRegistration'),
-        backgroundColor: Brand.maroon,
+        backgroundColor: Brand.primary,
         foregroundColor: Colors.white,
         onPressed: _new,
         icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -119,11 +119,11 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
           ),
           Expanded(
             child: RefreshIndicator(
-              color: Brand.maroon,
+              color: Brand.primary,
               onRefresh: () => ref.refresh(myRegistrationsProvider.future),
               child: list.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Brand.maroon),
+                loading: () => Center(
+                  child: CircularProgressIndicator(color: Brand.primary),
                 ),
                 error: (Object e, _) => _Message(
                   icon: Icons.cloud_off_rounded,
@@ -172,16 +172,16 @@ class _MyRegistrationsTabState extends ConsumerState<MyRegistrationsTab> {
                                       '${t(context, label)} (${count(f)})',
                                     ),
                                     selected: _filter == f,
-                                    selectedColor: Brand.maroon,
+                                    selectedColor: Brand.primary,
                                     backgroundColor: Colors.white,
                                     showCheckmark: false,
                                     labelStyle: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: _filter == f
                                           ? Colors.white
-                                          : Brand.maroon,
+                                          : Brand.primary,
                                     ),
-                                    side: const BorderSide(color: Brand.maroon),
+                                    side: BorderSide(color: Brand.primary),
                                     onSelected: (_) =>
                                         setState(() => _filter = f),
                                   ),
@@ -276,7 +276,7 @@ class _RegistrationCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.all(Radius.circular(14)),
-            border: Border.all(color: const Color(0xFFEBD9D3)),
+            border: Border.all(color: Brand.hairline),
           ),
           child: Row(
             children: <Widget>[
@@ -289,10 +289,10 @@ class _RegistrationCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             r.regNo ?? t(context, 'Draft'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: Brand.maroon,
+                              color: Brand.primary,
                             ),
                           ),
                         ),
@@ -303,7 +303,7 @@ class _RegistrationCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${t(context, r.title)} · ${t(context, r.memberName)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: Brand.ink,
@@ -312,10 +312,7 @@ class _RegistrationCard extends StatelessWidget {
                     if (r.memberCode != null)
                       Text(
                         '${t(context, 'Personal ID')} ${r.memberCode}',
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          color: Brand.ink,
-                        ),
+                        style: TextStyle(fontSize: 13.5, color: Brand.ink),
                       ),
                     if (when.isNotEmpty)
                       Text(
@@ -326,10 +323,7 @@ class _RegistrationCard extends StatelessWidget {
                               : 'Submitted on {date}',
                           <String, Object?>{'date': when},
                         ),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Brand.inkMuted,
-                        ),
+                        style: TextStyle(fontSize: 13, color: Brand.inkMuted),
                       ),
                     if (r.reason != null)
                       Padding(
@@ -351,12 +345,12 @@ class _RegistrationCard extends StatelessWidget {
                 IconButton(
                   tooltip: t(context, 'Delete draft'),
                   onPressed: onDelete,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     color: Brand.inkMuted,
                   ),
                 ),
-              const Icon(Icons.chevron_right_rounded, color: Brand.maroon),
+              Icon(Icons.chevron_right_rounded, color: Brand.primary),
             ],
           ),
         ),
@@ -384,17 +378,17 @@ class _Message extends StatelessWidget {
       padding: const EdgeInsets.all(32),
       children: <Widget>[
         const SizedBox(height: 40),
-        Icon(icon, size: 56, color: Brand.maroon),
+        Icon(icon, size: 56, color: Brand.primary),
         const SizedBox(height: 12),
         Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, height: 1.45, color: Brand.ink),
+          style: TextStyle(fontSize: 15, height: 1.45, color: Brand.ink),
         ),
         const SizedBox(height: 16),
         Center(
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
+            style: FilledButton.styleFrom(backgroundColor: Brand.primary),
             onPressed: onAction,
             child: Text(action),
           ),

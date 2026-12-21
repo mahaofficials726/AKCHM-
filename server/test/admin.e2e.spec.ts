@@ -385,6 +385,22 @@ describe('10. Organisation logo and footer', () => {
     expect(pub.body.socialLinks).toEqual([{ platform: 'FACEBOOK', url: 'https://facebook.com/dmst', sortOrder: link.body.sortOrder }]);
   });
 
+  it('publishes a member-app theme preset; only settings.update may change it', async () => {
+    const boot0 = await c.http().get(`${API}/public/bootstrap`).expect(200);
+    expect(boot0.body.theme).toMatchObject({ id: 'royal-blue', primary: '#2864F0', deep: '#101B3A', background: '#F5F7FC', surface: '#FFFFFF' });
+    const read = await c.http().get(`${API}/settings/app-theme`).set(auth(c.tokens.super)).expect(200);
+    expect(read.body.presets.map((p: { id: string }) => p.id)).toEqual(['royal-blue', 'emerald-luxe', 'indigo-lavender', 'teal-champagne']);
+    await c.http().put(`${API}/settings/app-theme`).send({ themeId: 'emerald-luxe' }).expect(401);
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.viewer)).send({ themeId: 'emerald-luxe' }).expect(403);
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'hot-pink' }).expect(422);
+    const put = await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'emerald-luxe' }).expect(200);
+    expect(put.body.current).toMatchObject({ id: 'emerald-luxe', primary: '#087F68' });
+    const boot = await c.http().get(`${API}/public/bootstrap`).expect(200);
+    expect(boot.body.theme).toMatchObject({ id: 'emerald-luxe', primary: '#087F68', deep: '#103C36' });
+    expect(boot.body.theme.version).not.toBe(boot0.body.theme.version);
+    await c.http().put(`${API}/settings/app-theme`).set(auth(c.tokens.super)).send({ themeId: 'royal-blue' }).expect(200);
+  });
+
   it('locations tab: add district/taluk with 4-letter codes and import CSV', async () => {
     const d = await c.http().post(`${API}/settings/locations/districts`).set(auth(c.tokens.super)).send({ name: 'Testpura', code: 'tstp' }).expect(201);
     expect(d.body.code).toBe('TSTP');

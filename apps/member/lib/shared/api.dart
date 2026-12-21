@@ -28,11 +28,19 @@ String? reachableFileUrl(String? url) {
   if (url == null || url.isEmpty) return null;
   final Uri? file = Uri.tryParse(url);
   final Uri? api = Uri.tryParse(AppConfig.apiBaseUrl);
-  if (file == null || api == null ||
-      !(file.path.startsWith('/files/') || file.path.startsWith('/api/v1/files/'))) {
+  if (file == null ||
+      api == null ||
+      !(file.path.startsWith('/files/') ||
+          file.path.startsWith('/api/v1/files/'))) {
     return url;
   }
-  return file.replace(scheme: api.scheme, host: api.host, port: api.hasPort ? api.port : null).toString();
+  return file
+      .replace(
+        scheme: api.scheme,
+        host: api.host,
+        port: api.hasPort ? api.port : null,
+      )
+      .toString();
 }
 
 /// Device details sent with sign-in so the member can recognise the session.
@@ -45,7 +53,9 @@ Map<String, String> deviceInfo() => <String, String>{
 /// `OTP_DEV_ECHO=true` (never in production), or null.
 String? devOtpCode(Object? response) {
   if (response is! Map) return null;
-  final Object? otp = response['otp'] ?? (response['details'] is Map ? (response['details'] as Map)['otp'] : null);
+  final Object? otp =
+      response['otp'] ??
+      (response['details'] is Map ? (response['details'] as Map)['otp'] : null);
   if (otp is Map && otp['devCode'] != null) return '${otp['devCode']}';
   return null;
 }

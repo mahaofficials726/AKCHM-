@@ -110,7 +110,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
           children: <Widget>[
             Text(
               widget.prefixText!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: Brand.ink,
@@ -127,7 +127,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
       );
     }
     if (widget.icon != null) {
-      return Icon(widget.icon, size: 22, color: Brand.maroon);
+      return Icon(widget.icon, size: 22, color: Brand.primary);
     }
     return null;
   }
@@ -154,11 +154,11 @@ class _BrandTextFieldState extends State<BrandTextField> {
       textCapitalization: widget.textCapitalization,
       autocorrect: false,
       enableSuggestions: !widget.password,
-      cursorColor: Brand.maroon,
-      style: const TextStyle(fontSize: 16, color: Brand.ink),
+      cursorColor: Brand.primary,
+      style: TextStyle(fontSize: 16, color: Brand.ink),
       decoration: InputDecoration(
         hintText: t(context, widget.hint),
-        hintStyle: const TextStyle(fontSize: 16, color: Brand.inkMuted),
+        hintStyle: TextStyle(fontSize: 16, color: Brand.inkMuted),
         errorStyle: const TextStyle(fontSize: 13, color: Brand.error),
         errorMaxLines: 2,
         filled: true,
@@ -194,7 +194,7 @@ class _BrandTextFieldState extends State<BrandTextField> {
                 : null),
         border: _border(Brand.fieldBorder),
         enabledBorder: _border(Brand.fieldBorder),
-        focusedBorder: _border(Brand.maroon, 1.6),
+        focusedBorder: _border(Brand.primary, 1.6),
         errorBorder: _border(Brand.error),
         focusedErrorBorder: _border(Brand.error, 1.6),
       ),
@@ -221,7 +221,7 @@ class FieldLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         t(context, text),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: Brand.ink,

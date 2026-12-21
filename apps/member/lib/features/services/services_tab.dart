@@ -57,7 +57,7 @@ class CommunityService {
 
   /// Accent colour of [icon].
   Color get iconColor =>
-      icon == Icons.savings_rounded ? const Color(0xFFC98A12) : Brand.maroon;
+      icon == Icons.savings_rounded ? Brand.primaryBright : Brand.primary;
 }
 
 const Map<String, IconData> _iconNames = <String, IconData>{
@@ -138,7 +138,7 @@ class ServicesTab extends ConsumerWidget {
       mainAxisExtent: 232,
     );
     return RefreshIndicator(
-      color: Brand.maroon,
+      color: Brand.primary,
       onRefresh: () async {
         ref.invalidate(servicesProvider);
         // The error, if any, is shown by the page itself.
@@ -235,11 +235,11 @@ class _ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget iconPanel = DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFFDF3E0), Color(0xFFF8E2BC)],
+          colors: <Color>[Brand.tint, Brand.tintStrong],
         ),
       ),
       child: Center(
@@ -270,11 +270,11 @@ class _ServiceCard extends StatelessWidget {
                         t(context, service.category!).toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           letterSpacing: 0.8,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFFA06A00),
+                          color: Brand.primary,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -301,17 +301,17 @@ class _ServiceCard extends StatelessWidget {
                             t(context, 'View Details'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: Brand.maroon,
+                              color: Brand.primary,
                             ),
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 16,
-                          color: Brand.maroon,
+                          color: Brand.primary,
                         ),
                       ],
                     ),

@@ -126,7 +126,7 @@ class _SupportPageState extends ConsumerState<SupportPage> {
                 context,
                 'Your request goes to the Mahasabha office with your name and mobile number.',
               ),
-              style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
+              style: TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),
           ],
         ),

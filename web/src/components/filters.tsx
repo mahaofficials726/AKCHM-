@@ -99,14 +99,14 @@ export function MultiSelect({ label, options, value, onChange }: { label: string
       <div ref={ref} className="relative">
         <button id={id} type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} className={cx(inputCls(), "flex items-center justify-between text-left")}>
           <span className={cx("truncate", !value.length && "text-muted")}>{text}</span>
-          <ChevronDown className="size-4 shrink-0 text-muted" />
+          <ChevronDown className={cx("size-4 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <div role="listbox" aria-multiselectable="true" className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-white p-1 shadow-[var(--shadow-raised)]">
+          <div role="listbox" aria-multiselectable="true" className="anim-pop-left absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-white p-1 shadow-[var(--shadow-raised)]">
             {options.map((o) => {
               const on = value.includes(o.value);
               return (
-                <label key={o.value} role="option" aria-selected={on} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-bg">
+                <label key={o.value} role="option" aria-selected={on} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors duration-150 hover:bg-bg">
                   <input type="checkbox" className="size-4 accent-navy" checked={on} onChange={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])} />
                   {o.label}
                 </label>
@@ -247,10 +247,10 @@ export function FilterBar({
       {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {active.map(([k, v]) => (
-            <span key={k} className="inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pr-1 pl-2.5 text-xs">
+            <span key={k} className="anim-pop-left inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pr-1 pl-2.5 text-xs transition-colors duration-150 hover:border-royal/30">
               <span className="text-muted">{chipLabels[k] ?? humanKey(k)}:</span>
               <span className="max-w-48 truncate font-medium" title={chipValue?.(k, v)}>{chipValue?.(k, v) ?? (v.includes(",") ? `${v.split(",").length} selected` : v.length > 20 && /^c[a-z0-9]{20,}$/.test(v) ? "selected" : v)}</span>
-              <button aria-label={`Remove ${chipLabels[k] ?? humanKey(k)} filter`} className="rounded-full p-0.5 text-muted hover:text-ink" onClick={() => onFilters({ ...filters, [k]: "" })}>
+              <button aria-label={`Remove ${chipLabels[k] ?? humanKey(k)} filter`} className="rounded-full p-0.5 text-muted transition-colors duration-150 hover:bg-bg hover:text-ink" onClick={() => onFilters({ ...filters, [k]: "" })}>
                 <X className="size-3" />
               </button>
             </span>

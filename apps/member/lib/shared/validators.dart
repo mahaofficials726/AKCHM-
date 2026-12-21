@@ -25,7 +25,9 @@ abstract final class Validators {
     if (v.isEmpty) return 'Enter the name';
     if (v.length < 2) return 'Enter at least 2 characters';
     if (v.length > 120) return 'Use at most 120 characters';
-    return _name.hasMatch(v) ? null : 'Use letters, spaces, dots and hyphens only';
+    return _name.hasMatch(v)
+        ? null
+        : 'Use letters, spaces, dots and hyphens only';
   }
 
   /// An optional name: empty is fine, otherwise as [name].
@@ -58,17 +60,26 @@ abstract final class Validators {
   /// Aadhaar check digit (Verhoeff), as UIDAI issues them.
   static bool verhoeffValid(String digits) {
     const List<List<int>> d = <List<int>>[
-      <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], <int>[1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-      <int>[2, 3, 4, 0, 1, 7, 8, 9, 5, 6], <int>[3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-      <int>[4, 0, 1, 2, 3, 9, 5, 6, 7, 8], <int>[5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-      <int>[6, 5, 9, 8, 7, 1, 0, 4, 3, 2], <int>[7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-      <int>[8, 7, 6, 5, 9, 3, 2, 1, 0, 4], <int>[9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+      <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      <int>[1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+      <int>[2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+      <int>[3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+      <int>[4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+      <int>[5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+      <int>[6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+      <int>[7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+      <int>[8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+      <int>[9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
     ];
     const List<List<int>> p = <List<int>>[
-      <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], <int>[1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-      <int>[5, 8, 0, 3, 7, 9, 6, 1, 4, 2], <int>[8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-      <int>[9, 4, 5, 3, 1, 2, 6, 8, 7, 0], <int>[4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-      <int>[2, 7, 9, 3, 8, 0, 6, 4, 1, 5], <int>[7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+      <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      <int>[1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+      <int>[5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+      <int>[8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+      <int>[9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+      <int>[4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+      <int>[2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+      <int>[7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
     ];
     int c = 0;
     final List<int> rev = digits.split('').reversed.map(int.parse).toList();

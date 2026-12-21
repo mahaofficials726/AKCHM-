@@ -43,16 +43,16 @@ function Dashboard() {
         <Card><ErrorState error={error} onRetry={reload} /></Card>
       ) : (
         <div className={cx("flex flex-col gap-5", loading && data && "opacity-70")}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            {kpis.map((k) => (
-              <Link key={k.label} href={k.href} className="rounded-2xl border border-line bg-white p-4 hover:border-royal/40">
+          <div className="anim-stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            {kpis.map((k, i) => (
+              <Link key={k.label} href={k.href} style={{ "--i": i } as React.CSSProperties} className="hover-lift rounded-2xl border border-line bg-white p-4 hover:border-royal/40">
                 <p className="text-[13px] font-medium text-muted">{k.label}</p>
                 {k.value === undefined ? <Skeleton className="mt-2 h-8 w-20" /> : <p className={cx("num mt-1 font-display text-[28px] leading-9 font-extrabold", k.tone)}>{k.value.toLocaleString("en-IN")}</p>}
               </Link>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>section]:transition-[box-shadow,border-color] [&>section]:duration-200 [&>section:hover]:border-[#D5DDEA] [&>section:hover]:shadow-[0_8px_24px_-14px_rgba(16,27,58,0.18)]">
             <Card title="District-wise people"><Chart loading={!data}><BarList horizontal ariaLabel="District-wise people" data={toData(data?.byDistrict).slice(0, 15)} /></Chart></Card>
             <Card title="Taluk-wise people"><Chart loading={!data}><BarList horizontal ariaLabel="Taluk-wise people" data={toData(data?.byTaluk).slice(0, 15)} /></Chart></Card>
             <Card title="Gender distribution"><Chart loading={!data}><Donut ariaLabel="Gender distribution" data={toData(data?.byGender)} /></Chart></Card>
@@ -91,5 +91,5 @@ function Dashboard() {
 }
 
 function Chart({ loading, children }: { loading: boolean; children: React.ReactNode }) {
-  return loading ? <Skeleton className="h-[220px] w-full" /> : <>{children}</>;
+  return loading ? <Skeleton className="h-[220px] w-full" /> : <div className="anim-fade">{children}</div>;
 }

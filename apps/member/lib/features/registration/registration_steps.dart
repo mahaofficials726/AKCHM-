@@ -386,7 +386,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                           : tf(c.context, '{age} years', <String, Object?>{
                               'age': f.age,
                             }),
-                      style: const TextStyle(fontSize: 16, color: Brand.ink),
+                      style: TextStyle(fontSize: 16, color: Brand.ink),
                     ),
                   ),
                 ],
@@ -484,7 +484,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                 c.config.fields['aadhaar']?.helpText ??
                     'Required. Stored encrypted and used to prevent duplicate registrations; only authorised staff can see the full number.',
               ),
-              style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
+              style: TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),
           ),
           fieldGap,
@@ -688,7 +688,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
               key: const ValueKey<String>('sameAsNative'),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              activeColor: Brand.maroon,
+              activeColor: Brand.primary,
               value:
                   f.present.district != null &&
                   f.present.district == f.native.district &&
@@ -894,23 +894,19 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(
-        color: Brand.creamSelected,
+      decoration: BoxDecoration(
+        color: Brand.selected,
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.info_outline_rounded, size: 20, color: Brand.maroon),
+          Icon(Icons.info_outline_rounded, size: 20, color: Brand.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               t(context, text),
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: Brand.ink,
-              ),
+              style: TextStyle(fontSize: 14, height: 1.4, color: Brand.ink),
             ),
           ),
         ],
@@ -993,8 +989,8 @@ class _FamilyLookupState extends State<_FamilyLookup> {
           child: OutlinedButton.icon(
             onPressed: _busy ? null : _find,
             style: OutlinedButton.styleFrom(
-              foregroundColor: Brand.maroon,
-              side: const BorderSide(color: Brand.maroon),
+              foregroundColor: Brand.primary,
+              side: BorderSide(color: Brand.primary),
             ),
             icon: _busy
                 ? const SizedBox(
@@ -1026,11 +1022,7 @@ class _FamilyLookupState extends State<_FamilyLookup> {
                   'count': f.family!.memberCount,
                 },
               ),
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.5,
-                color: Brand.ink,
-              ),
+              style: TextStyle(fontSize: 14, height: 1.5, color: Brand.ink),
             ),
           ),
         ],

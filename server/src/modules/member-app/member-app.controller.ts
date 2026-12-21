@@ -10,6 +10,7 @@ import { aadhaarFields, aadhaarHash, isValidAadhaar, maskAadhaar, normalizeAadha
 import { ApiError, conflict, invalid, notFound, unauthorized } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';
 import { PasswordRule } from '../auth/auth.controller';
+import { publishedTheme } from '../../domain/app-theme';
 
 type ReqHeaders = Record<string, string | string[] | undefined>;
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : null;
@@ -285,8 +286,8 @@ export class MemberAppController {
   @Get('me/support') async support(@Headers() h: ReqHeaders) { await this.account(h); return { items: [] }; }
   @Post('me/support') async addSupport(@Headers() h: ReqHeaders) { await this.account(h); return { ok: true }; }
 
-  @Get('public/bootstrap') async bootstrap() { const org = await this.org(); return { branding: { logoUrl: org.logoUrl }, organization: org, footer: org, policies: [], signInPolicies: [], auth: { otpEnabled: true, googleEnabled: false, registrationOpen: true }, versions: { branding: 1, organization: 1, home: 1, footer: 1 }, contentVersion: 'server' }; }
-  private async org() { const s = await this.prisma.organizationSettings.findUnique({ where: { id: 'default' } }); return { logoUrl: s?.logoPath ? `/api/v1/files/public/${s.logoPath}` : null, footerText: s?.footerText ?? null, postalAddress: s?.postalAddress ?? null, socialLinks: [] }; }
+  @Get('public/bootstrap') async bootstrap() { const org = await this.org(); return { branding: { logoUrl: org.logoUrl }, theme: org.theme, organization: org, footer: org, policies: [], signInPolicies: [], auth: { otpEnabled: true, googleEnabled: false, registrationOpen: true }, versions: { branding: 1, organization: 1, home: 1, footer: 1 }, contentVersion: 'server' }; }
+  private async org() { const s = await this.prisma.organizationSettings.findUnique({ where: { id: 'default' } }); return { logoUrl: s?.logoPath ? `/api/v1/files/public/${s.logoPath}` : null, footerText: s?.footerText ?? null, postalAddress: s?.postalAddress ?? null, socialLinks: [], theme: publishedTheme(s) }; }
   // public/home, public/announcements and public/services are served by ContentController.
   @Get('public/policies') async policies() { return { items: [] }; }
   @Get('public/registration-config') async registrationConfig() { const opts = await this.prisma.masterOption.findMany({ where: { isActive: true }, orderBy: [{ categoryKey: 'asc' }, { sortOrder: 'asc' }] }); const options: Record<string, unknown[]> = {}; for (const o of opts) (options[o.categoryKey] ??= []).push({ id: o.id, code: o.code, label: o.label }); return { fields: [], options, categories: Object.keys(options).map((key) => ({ key, label: key })), workflow: { otpEnabled: true, registrationOpen: true, minimumAgeYears: 0 } }; }

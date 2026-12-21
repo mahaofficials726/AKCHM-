@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../brand.dart';
 import '../i18n.dart';
+import 'motion.dart';
 
-/// Filled maroon button with a gold edge and a trailing chevron.
+/// Filled primary button with an accent edge and a trailing chevron.
 class BrandButton extends StatelessWidget {
   /// Creates the button.
   const BrandButton({
@@ -33,60 +34,74 @@ class BrandButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: !busy,
-      label: busy ? tf(context, '{label}, please wait', <String, Object?>{'label': text}) : text,
+      label: busy
+          ? tf(context, '{label}, please wait', <String, Object?>{
+              'label': text,
+            })
+          : text,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[Brand.maroonBright, Color(0xFF6E020D)],
-          ),
-          border: Border.all(color: Brand.gold, width: 1.5),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x554C0301),
-              offset: Offset(0, 3),
-              blurRadius: 6,
-            ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
+      child: PressScale(
+        enabled: !busy,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: radius,
-            onTap: busy ? null : onPressed,
-            child: SizedBox(
-              height: 52,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  if (busy) ...<Widget>[
-                    const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Flexible(
-                    child: Text(
-                      text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[Brand.primaryBright, Brand.primary],
+            ),
+            border: Border.all(color: Brand.accent, width: 1.5),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Brand.deep.withValues(alpha: 0.33),
+                offset: Offset(0, 3),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: busy ? null : onPressed,
+              child: SizedBox(
+                height: 52,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    if (busy) ...<Widget>[
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Flexible(
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                  if (showChevron && !busy) ...const <Widget>[
-                    SizedBox(width: 10),
-                    Icon(Icons.chevron_right_rounded, size: 26, color: Colors.white),
+                    if (showChevron && !busy) ...const <Widget>[
+                      SizedBox(width: 10),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 26,
+                        color: Colors.white,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -96,7 +111,7 @@ class BrandButton extends StatelessWidget {
   }
 }
 
-/// Outlined maroon button for the secondary action.
+/// Outlined primary button for the secondary action.
 class BrandOutlineButton extends StatelessWidget {
   /// Creates the button.
   const BrandOutlineButton({
@@ -118,9 +133,9 @@ class BrandOutlineButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: Brand.maroon,
+          foregroundColor: Brand.primary,
           backgroundColor: Colors.white,
-          side: const BorderSide(color: Brand.maroon, width: 1.5),
+          side: BorderSide(color: Brand.primary, width: 1.5),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
@@ -148,7 +163,7 @@ class BrandLink extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: Brand.maroon,
+        foregroundColor: Brand.primary,
         minimumSize: const Size(48, 44),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         textStyle: const TextStyle(

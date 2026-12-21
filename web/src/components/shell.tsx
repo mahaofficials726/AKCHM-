@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth, type Module } from "@/lib/auth";
 import { LogoTile, useOrganization } from "./org";
+import { usePresence } from "./overlay";
 import { Skeleton, cx } from "./ui";
 
 export const NAV: { module: Module; label: string; href: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -51,12 +52,12 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? n.label : undefined}
                   className={cx(
-                    "flex h-11 items-center gap-3 rounded-[10px] text-[14px] font-medium transition-colors",
+                    "group/nav flex h-11 items-center gap-3 rounded-[10px] text-[14px] font-medium transition-[background-color,color,box-shadow] duration-200 ease-[var(--ease-out)] active:bg-white/10",
                     collapsed ? "justify-center" : "px-3",
-                    active ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-cyan)]" : "text-white/75 hover:bg-white/6 hover:text-white",
+                    active ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-cyan)]" : "text-white/75 hover:bg-white/8 hover:text-white hover:shadow-[inset_3px_0_0_rgba(67,198,217,0.35)]",
                   )}
                 >
-                  <Icon className="size-[20px] shrink-0" />
+                  <Icon className={cx("size-[20px] shrink-0 transition-transform duration-200 ease-[var(--ease-out)]", !active && "group-hover/nav:translate-x-0.5")} />
                   {!collapsed && <span className="truncate">{n.label}</span>}
                 </Link>
               </li>
@@ -87,26 +88,26 @@ function UserMenu() {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        className="flex items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 hover:bg-bg"
+        className="flex items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 transition-colors duration-150 hover:bg-bg"
       >
         <span className="flex size-9 items-center justify-center rounded-full bg-royal/10 text-sm font-bold text-royal">{initials}</span>
         <span className="hidden text-left sm:block">
           <span className="block text-sm leading-tight font-semibold">{user.name}</span>
           <span className="block text-xs text-muted">{user.role.name}</span>
         </span>
-        <ChevronDown className="size-4 text-muted" />
+        <ChevronDown className={cx("size-4 text-muted transition-transform duration-200 ease-[var(--ease-out)]", open && "rotate-180")} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-white p-1.5 shadow-[var(--shadow-raised)]">
+        <div role="menu" className="anim-pop absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-white p-1.5 shadow-[var(--shadow-raised)]">
           <div className="border-b border-line px-3 py-2.5">
             <p className="text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
             <p className="mt-1 text-xs font-medium text-royal">{user.role.name}</p>
           </div>
-          <Link role="menuitem" href="/account/password" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-bg">
+          <Link role="menuitem" href="/account/password" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors duration-150 hover:bg-bg">
             <KeyRound className="size-4 text-muted" /> Change password
           </Link>
-          <button role="menuitem" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger/5">
+          <button role="menuitem" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger transition-colors duration-150 hover:bg-danger/5">
             <LogOut className="size-4" /> Sign out
           </button>
         </div>
@@ -121,6 +122,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobile, setMobile] = useState(false);
   const org = useOrganization();
   const path = usePathname();
+  const mobileNav = usePresence(mobile, {}, 240);
 
   useEffect(() => {
     setCollapsed(localStorage.getItem("dmst.sidebar") === "1");
@@ -132,24 +134,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-      <aside className={cx("no-print sticky top-0 hidden h-screen shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-[76px]" : "w-[264px]")}>
+      <aside className={cx("no-print sticky top-0 hidden h-screen shrink-0 transition-[width] duration-[250ms] ease-[var(--ease-out)] lg:block", collapsed ? "w-[76px]" : "w-[264px]")}>
         <SidebarNav collapsed={collapsed} />
       </aside>
-      {mobile && (
-        <div className="no-print fixed inset-0 z-[70] bg-navy/40 lg:hidden" onClick={() => setMobile(false)}>
-          <div className="h-full w-[280px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Navigation">
+      {mobileNav.mounted && (
+        <div data-state={mobileNav.state} className="anim-backdrop no-print fixed inset-0 z-[70] bg-navy/40 lg:hidden" onClick={() => setMobile(false)}>
+          <div data-state={mobileNav.state} className="anim-drawer-left h-full w-[280px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Navigation">
             <SidebarNav collapsed={false} onNavigate={() => setMobile(false)} />
           </div>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print sticky top-0 z-40 flex h-16 items-center gap-2 border-b border-line bg-white px-3 sm:px-5">
-          <button aria-label="Open navigation" className="rounded-lg p-2 text-muted hover:bg-bg lg:hidden" onClick={() => setMobile(true)}>
+          <button aria-label="Open navigation" className="press rounded-lg p-2 text-muted hover:bg-bg hover:text-ink lg:hidden" onClick={() => setMobile(true)}>
             <Menu className="size-5" />
           </button>
           <button
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden rounded-lg p-2 text-muted hover:bg-bg lg:inline-flex"
+            className="press hidden rounded-lg p-2 text-muted hover:bg-bg hover:text-ink lg:inline-flex"
             onClick={() => {
               localStorage.setItem("dmst.sidebar", collapsed ? "0" : "1");
               setCollapsed(!collapsed);
@@ -162,7 +164,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
         <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-7 sm:py-6">
           {loading || !user ? (
-            <div className="flex flex-col gap-4" aria-busy>
+            <div className="anim-fade flex flex-col gap-4" aria-busy>
               <Skeleton className="h-8 w-64" />
               <Skeleton className="h-4 w-96 max-w-full" />
               <Skeleton className="mt-4 h-64 w-full" />
@@ -212,7 +214,7 @@ export function PageHeader({ title, subtitle, crumbs = [], actions }: { title: s
             {crumbs.map((c, i) => (
               <li key={i} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden>/</span>}
-                {c.href ? <Link href={c.href} className="hover:text-ink hover:underline">{c.label}</Link> : <span aria-current="page" className="text-ink">{c.label}</span>}
+                {c.href ? <Link href={c.href} className="transition-colors duration-150 hover:text-ink hover:underline">{c.label}</Link> : <span aria-current="page" className="text-ink">{c.label}</span>}
               </li>
             ))}
           </ol>

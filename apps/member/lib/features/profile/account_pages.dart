@@ -131,7 +131,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 widget.profile.account.formattedMobile.isEmpty
                     ? t(context, 'Mobile number unavailable')
                     : widget.profile.account.formattedMobile,
-                style: const TextStyle(fontSize: 15, color: Brand.ink),
+                style: TextStyle(fontSize: 15, color: Brand.ink),
               ),
             ),
             const SizedBox(height: 20),
@@ -306,8 +306,8 @@ class _NotificationSettingsPageState
         future: _load,
         builder: (BuildContext context, AsyncSnapshot<Map<String, bool>> snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: Brand.maroon),
+            return Center(
+              child: CircularProgressIndicator(color: Brand.primary),
             );
           }
           if (snap.hasError) {
@@ -332,7 +332,7 @@ class _NotificationSettingsPageState
               for (final MapEntry<String, (String, String)> e
                   in _labels.entries)
                 SwitchListTile(
-                  activeThumbColor: Brand.maroon,
+                  activeThumbColor: Brand.primary,
                   title: Text(
                     t(context, e.value.$1),
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -348,7 +348,7 @@ class _NotificationSettingsPageState
                     context,
                     'One-time passwords (OTP) are always sent, whatever you choose here.',
                   ),
-                  style: const TextStyle(fontSize: 13, color: Brand.inkMuted),
+                  style: TextStyle(fontSize: 13, color: Brand.inkMuted),
                 ),
               ),
             ],

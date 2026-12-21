@@ -468,6 +468,9 @@ model OrganizationSettings {
   logoPath      String?
   footerText    String?
   postalAddress String?
+  /// Member-app colour preset id (src/domain/app-theme.ts). Published to the app via /public/bootstrap.
+  appTheme          String    @default("royal-blue")
+  appThemeUpdatedAt DateTime?
   updatedAt     DateTime @updatedAt
 }
 

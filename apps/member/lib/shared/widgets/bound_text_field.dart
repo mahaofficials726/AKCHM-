@@ -81,13 +81,16 @@ class BoundTextField extends StatefulWidget {
 }
 
 class _BoundTextFieldState extends State<BoundTextField> {
-  late final TextEditingController _c = TextEditingController(text: widget.initial);
+  late final TextEditingController _c = TextEditingController(
+    text: widget.initial,
+  );
 
   @override
   void didUpdateWidget(BoundTextField old) {
     super.didUpdateWidget(old);
     // The model was changed from outside (e.g. prefilled): show it.
-    if (widget.initial != old.initial && widget.initial != _c.text) _c.text = widget.initial;
+    if (widget.initial != old.initial && widget.initial != _c.text)
+      _c.text = widget.initial;
   }
 
   @override
@@ -116,7 +119,9 @@ class _BoundTextFieldState extends State<BoundTextField> {
           textCapitalization: widget.textCapitalization,
           autofillHints: widget.autofillHints,
           readOnly: widget.readOnly,
-          textInputAction: widget.maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
+          textInputAction: widget.maxLines > 1
+              ? TextInputAction.newline
+              : TextInputAction.next,
           onChanged: widget.onChanged,
         ),
       ],

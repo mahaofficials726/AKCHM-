@@ -80,7 +80,7 @@ export function DataTable<T>({
                   >
                     {c.sortable && onSort ? (
                       <button
-                        className="inline-flex items-center gap-1 uppercase hover:text-ink"
+                        className="inline-flex items-center gap-1 uppercase transition-colors duration-150 hover:text-ink"
                         onClick={() => onSort({ field: c.key, dir: active && sort!.dir === "asc" ? "desc" : "asc" })}
                       >
                         {c.header}
@@ -94,7 +94,7 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className={cx(loading && rows?.length ? "opacity-60" : "")}>
+          <tbody className={cx("transition-opacity duration-200", loading && rows?.length ? "opacity-60" : "")}>
             {showSkeleton &&
               Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i}>
@@ -117,7 +117,7 @@ export function DataTable<T>({
                   <tr
                     key={id}
                     onClick={onRowClick ? () => onRowClick(r) : undefined}
-                    className={cx("group", onRowClick && "cursor-pointer", selected?.has(id) ? "bg-royal/5" : "hover:bg-[#F8FAFD]")}
+                    className={cx("group transition-colors duration-150", onRowClick && "cursor-pointer hover:shadow-[inset_3px_0_0_var(--color-royal)]", selected?.has(id) ? "bg-royal/5" : "hover:bg-[#F5F8FE]")}
                   >
                     {selectable && (
                       <td className="border-b border-line px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
@@ -159,14 +159,14 @@ export function DataTable<T>({
             {onPageSize && (
               <label className="flex items-center gap-1.5">
                 <span className="hidden sm:inline">Rows</span>
-                <select aria-label="Rows per page" className="h-8 rounded-lg border border-line bg-white px-2 text-ink" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))}>
+                <select aria-label="Rows per page" className="h-8 rounded-lg border border-line bg-white px-2 text-ink transition-colors duration-150 hover:border-[#C5D0E2]" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))}>
                   {[20, 50, 100, 200].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
             )}
-            <button aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="rounded-lg border border-line p-1.5 text-ink disabled:opacity-40"><ChevronLeft className="size-4" /></button>
+            <button aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="press rounded-lg border border-line p-1.5 text-ink enabled:hover:border-royal/40 enabled:hover:bg-bg disabled:opacity-40"><ChevronLeft className="size-4" /></button>
             <span className="num text-ink">Page {page} of {pages}</span>
-            <button aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className="rounded-lg border border-line p-1.5 text-ink disabled:opacity-40"><ChevronRight className="size-4" /></button>
+            <button aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className="press rounded-lg border border-line p-1.5 text-ink enabled:hover:border-royal/40 enabled:hover:bg-bg disabled:opacity-40"><ChevronRight className="size-4" /></button>
           </div>
         </div>
       )}

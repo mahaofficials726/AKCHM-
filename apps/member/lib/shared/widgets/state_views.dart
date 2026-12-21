@@ -147,13 +147,13 @@ class EmptyState extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Ui.hairline),
             ),
-            child: Icon(icon, size: 36, color: Brand.maroon),
+            child: Icon(icon, size: 36, color: Brand.primary),
           ),
           const SizedBox(height: 16),
           Text(
             t(context, title),
             textAlign: TextAlign.center,
-            style: Ui.title.copyWith(fontSize: 17, color: Brand.maroon),
+            style: Ui.title.copyWith(fontSize: 17, color: Brand.primary),
           ),
           if (message != null) ...<Widget>[
             const SizedBox(height: 6),
@@ -168,7 +168,7 @@ class EmptyState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onAction,
               style: FilledButton.styleFrom(
-                backgroundColor: Brand.maroon,
+                backgroundColor: Brand.primary,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(140, 46),
                 shape: const RoundedRectangleBorder(
@@ -260,7 +260,7 @@ class NoticeBar extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: Brand.maroon,
+                foregroundColor: Brand.primary,
                 minimumSize: const Size(48, 40),
                 textStyle: const TextStyle(
                   fontSize: 13.5,

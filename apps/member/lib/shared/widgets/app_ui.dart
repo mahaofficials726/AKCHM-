@@ -25,19 +25,23 @@ abstract final class Ui {
   static const BorderRadius radiusSmall = BorderRadius.all(Radius.circular(14));
 
   /// Hairline around cards.
-  static const Color hairline = Color(0xFFEFDFC3);
+  static Color get hairline => Brand.hairline;
 
   /// Tinted fill for placeholders and icon chips.
-  static const Color tint = Color(0xFFFBEFDB);
+  static Color get tint => Brand.tint;
 
   /// Soft two-layer shadow under cards.
-  static const List<BoxShadow> shadow = <BoxShadow>[
-    BoxShadow(color: Color(0x147E030D), blurRadius: 18, offset: Offset(0, 6)),
+  static final List<BoxShadow> shadow = <BoxShadow>[
+    BoxShadow(
+      color: Brand.primary.withValues(alpha: 0.08),
+      blurRadius: 18,
+      offset: Offset(0, 6),
+    ),
     BoxShadow(color: Color(0x0A000000), blurRadius: 2, offset: Offset(0, 1)),
   ];
 
   /// White card surface.
-  static const BoxDecoration cardDecoration = BoxDecoration(
+  static final BoxDecoration cardDecoration = BoxDecoration(
     color: Colors.white,
     borderRadius: radius,
     border: Border.fromBorderSide(BorderSide(color: hairline)),
@@ -45,17 +49,17 @@ abstract final class Ui {
   );
 
   /// Display heading (section titles).
-  static const TextStyle heading = TextStyle(
+  static TextStyle get heading => TextStyle(
     fontFamilyFallback: Brand.serifFallback,
     fontSize: 20,
     fontWeight: FontWeight.w800,
-    color: Brand.maroon,
+    color: Brand.primary,
     height: 1.2,
     letterSpacing: -0.1,
   );
 
   /// Card title.
-  static const TextStyle title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: Brand.ink,
@@ -63,14 +67,11 @@ abstract final class Ui {
   );
 
   /// Body text.
-  static const TextStyle body = TextStyle(
-    fontSize: 14.5,
-    height: 1.55,
-    color: Brand.ink,
-  );
+  static TextStyle get body =>
+      TextStyle(fontSize: 14.5, height: 1.55, color: Brand.ink);
 
   /// Secondary text.
-  static const TextStyle caption = TextStyle(
+  static TextStyle get caption => TextStyle(
     fontSize: 12.5,
     height: 1.35,
     fontWeight: FontWeight.w500,
@@ -144,8 +145,8 @@ class SectionHeader extends StatelessWidget {
           Container(
             width: 4,
             height: 22,
-            decoration: const BoxDecoration(
-              color: Brand.gold,
+            decoration: BoxDecoration(
+              color: Brand.accent,
               borderRadius: BorderRadius.all(Radius.circular(2)),
             ),
           ),
@@ -155,7 +156,7 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: Brand.maroon,
+                foregroundColor: Brand.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 minimumSize: const Size(48, 40),
                 textStyle: const TextStyle(
@@ -200,7 +201,7 @@ class IconChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(size * 0.3),
       border: Border.all(color: Ui.hairline),
     ),
-    child: Icon(icon, size: size * 0.52, color: color ?? Brand.maroon),
+    child: Icon(icon, size: size * 0.52, color: color ?? Brand.primary),
   );
 }
 

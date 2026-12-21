@@ -2,35 +2,37 @@ import 'package:flutter/material.dart';
 
 import '../brand.dart';
 
-/// The organisation emblem inside a circle.
+/// The organisation logo, shown whole as a plain rectangle.
 ///
-/// The whole logo is always visible: it is scaled to sit inside the circle
-/// (never cropped by it), on the emblem's own maroon so the two blend. Shows
-/// the admin-uploaded logo at [imageUrl] when given, else the bundled one.
+/// No circle, ring or backing colour: the picture is scaled to fit its box
+/// (never cropped) and keeps its own proportions. Shows the admin-uploaded logo
+/// at [imageUrl] when given, else the bundled one.
 class BrandLogo extends StatelessWidget {
-  /// Creates the emblem. Without [size] it fills the smaller side of its box.
-  const BrandLogo({super.key, this.size, this.imageUrl, this.ring = false});
+  /// Creates the logo. Without [size] it fills the largest 4:5 box that fits.
+  const BrandLogo({super.key, this.size, this.imageUrl});
 
-  /// Diameter of the circle.
+  /// Height of the logo box (its width is 4/5 of this).
   final double? size;
 
-  /// Admin-uploaded logo; the bundled emblem is used when null or broken.
+  /// Admin-uploaded logo; the bundled logo is used when null or broken.
   final String? imageUrl;
 
-  /// Whether to draw a gold ring (off: the logo is shown as it is).
-  final bool ring;
-
-  // A w:h box whose diagonal is 94% of the diameter fits inside the circle
-  // with a little air. The emblem is 4:5; any other shape is letterboxed
-  // inside that box, so nothing can ever touch the edge.
-  static const double _boxWidth = 0.587;
-  static const double _boxHeight = 0.734;
+  /// Width / height of the logo box (the bundled logo is 1024 x 1280).
+  static const double aspectRatio = Brand.logoAspectRatio;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
-        final double d = size ?? box.biggest.shortestSide;
+        final double h =
+            size ??
+            (box.maxHeight.isFinite
+                ? (box.maxWidth.isFinite
+                      ? (box.maxWidth / aspectRatio)
+                            .clamp(0, box.maxHeight)
+                            .toDouble()
+                      : box.maxHeight)
+                : box.maxWidth / aspectRatio);
         const Widget bundled = Image(
           image: Brand.logo,
           fit: BoxFit.contain,
@@ -38,31 +40,13 @@ class BrandLogo extends StatelessWidget {
         );
         return Semantics(
           image: true,
-          label: 'Mahasabha emblem',
-          child: Container(
-            width: d,
-            height: d,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Brand.logoBackground,
-              border: ring
-                  ? Border.all(
-                      color: Brand.gold,
-                      width: (d * 0.028).clamp(1.2, 3),
-                    )
-                  : null,
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: SizedBox(
-              width: d * _boxWidth,
-              height: d * _boxHeight,
+          label: 'Organisation logo',
+          child: SizedBox(
+            width: h * aspectRatio,
+            height: h,
+            child: ClipRRect(
+              // Just softens the corners; the picture stays rectangular.
+              borderRadius: BorderRadius.circular(h * 0.03),
               child: imageUrl == null
                   ? bundled
                   : Image.network(

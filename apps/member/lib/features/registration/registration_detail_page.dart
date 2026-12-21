@@ -52,8 +52,8 @@ class _RegistrationDetailPageState
         builder:
             (BuildContext context, AsyncSnapshot<Map<String, dynamic>> snap) {
               if (snap.connectionState != ConnectionState.done) {
-                return const Center(
-                  child: CircularProgressIndicator(color: Brand.maroon),
+                return Center(
+                  child: CircularProgressIndicator(color: Brand.primary),
                 );
               }
               if (snap.hasError) {
@@ -70,7 +70,7 @@ class _RegistrationDetailPageState
                         const SizedBox(height: 12),
                         FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: Brand.maroon,
+                            backgroundColor: Brand.primary,
                           ),
                           onPressed: () => setState(() => _data = _load()),
                           child: Text(t(context, 'Retry')),
@@ -105,10 +105,10 @@ class _RegistrationDetailPageState
             Expanded(
               child: Text(
                 Json.string(d, 'regNo'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Brand.maroon,
+                  color: Brand.primary,
                 ),
               ),
             ),
@@ -154,9 +154,13 @@ class _RegistrationDetailPageState
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 5),
-                        child: Icon(Icons.circle, size: 9, color: Brand.maroon),
+                        child: Icon(
+                          Icons.circle,
+                          size: 9,
+                          color: Brand.primary,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -164,7 +168,7 @@ class _RegistrationDetailPageState
                           '${t(context, _actionLabel(Json.string(tItem, 'action')))}'
                           '${Json.date(tItem, 'at') == null ? '' : ' · ${DateField.format(Json.date(tItem, 'at')!.toLocal())}'}'
                           '${Json.stringOrNull(tItem, 'reason') == null ? '' : '\n${Json.string(tItem, 'reason')}'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             height: 1.4,
                             color: Brand.ink,
@@ -307,10 +311,7 @@ List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
                     flex: 2,
                     child: Text(
                       t(context, k),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Brand.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 14, color: Brand.inkMuted),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -318,7 +319,7 @@ List<Widget> memberSections(BuildContext context, Map<String, dynamic> m) {
                     flex: 3,
                     child: Text(
                       val,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: Brand.ink,

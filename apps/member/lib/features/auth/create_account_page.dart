@@ -186,7 +186,7 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
               Flexible(
                 child: Text(
                   t(context, 'Already have an account?'),
-                  style: const TextStyle(fontSize: 14, color: Brand.ink),
+                  style: TextStyle(fontSize: 14, color: Brand.ink),
                 ),
               ),
               BrandLink(

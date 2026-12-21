@@ -34,7 +34,7 @@ class ProfileTab extends ConsumerWidget {
             child: Text(t(context, 'Cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Brand.maroon),
+            style: FilledButton.styleFrom(backgroundColor: Brand.primary),
             onPressed: () => Navigator.pop(context, true),
             child: Text(t(context, 'Sign Out')),
           ),
@@ -61,7 +61,7 @@ class ProfileTab extends ConsumerWidget {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => page));
     return RefreshIndicator(
-      color: Brand.maroon,
+      color: Brand.primary,
       onRefresh: () => ref.refresh(profileProvider.future),
       child: ListView(
         padding: EdgeInsets.zero,
@@ -77,9 +77,9 @@ class ProfileTab extends ConsumerWidget {
             child: Material(
               color: Colors.white,
               clipBehavior: Clip.antiAlias,
-              shape: const RoundedRectangleBorder(
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(14)),
-                side: BorderSide(color: Color(0xFFEBD9D3)),
+                side: BorderSide(color: Brand.hairline),
               ),
               child: Column(
                 children: <Widget>[
@@ -150,9 +150,9 @@ class ProfileTab extends ConsumerWidget {
                 key: const ValueKey<String>('signOut'),
                 onPressed: () => _signOut(context, ref),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Brand.maroon,
+                  foregroundColor: Brand.primary,
                   backgroundColor: Colors.white,
-                  side: const BorderSide(color: Brand.maroon, width: 1.5),
+                  side: BorderSide(color: Brand.primary, width: 1.5),
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(Radius.circular(16)),
                   ),
@@ -179,7 +179,7 @@ class ProfileTab extends ConsumerWidget {
     final AppLanguage? picked = await showModalBottomSheet<AppLanguage>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Brand.cream,
+      backgroundColor: Brand.background,
       builder: (BuildContext sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -191,7 +191,7 @@ class ProfileTab extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Brand.maroon,
+                  color: Brand.primary,
                 ),
               ),
             ),
@@ -205,19 +205,19 @@ class ProfileTab extends ConsumerWidget {
                   lang == current
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: Brand.maroon,
+                  color: Brand.primary,
                 ),
                 title: Text(
                   t(sheet, native),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Brand.maroon,
+                    color: Brand.primary,
                   ),
                 ),
                 subtitle: Text(
                   t(sheet, english),
-                  style: const TextStyle(color: Brand.inkMuted),
+                  style: TextStyle(color: Brand.inkMuted),
                 ),
                 onTap: () => Navigator.pop(sheet, lang),
               ),
@@ -343,7 +343,7 @@ class _Header extends StatelessWidget {
               ? t(context, 'Mobile number unavailable')
               : p.account.formattedMobile);
     final Widget placeholder = name.isEmpty
-        ? const Icon(Icons.person_rounded, size: 44, color: Brand.maroon)
+        ? Icon(Icons.person_rounded, size: 44, color: Brand.primary)
         : _Initials(
             name
                 .split(RegExp(r'\s+'))
@@ -359,14 +359,14 @@ class _Header extends StatelessWidget {
         20,
         26,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Brand.maroonBright, Brand.maroon],
+          colors: <Color>[Brand.primaryBright, Brand.primary],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        border: Border(bottom: BorderSide(color: Brand.gold, width: 2)),
+        border: Border(bottom: BorderSide(color: Brand.accent, width: 2)),
       ),
       child: Column(
         children: <Widget>[
@@ -380,8 +380,8 @@ class _Header extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Brand.creamSelected,
-                  border: Border.all(color: Brand.gold, width: 3),
+                  color: Brand.selected,
+                  border: Border.all(color: Brand.accent, width: 3),
                 ),
                 child: p?.avatarUrl == null
                     ? placeholder
@@ -403,8 +403,8 @@ class _Header extends StatelessWidget {
                   onPressed: onPhotoChanged,
                   tooltip: t(context, 'Change profile photo'),
                   style: IconButton.styleFrom(
-                    backgroundColor: Brand.gold,
-                    foregroundColor: Brand.maroonDeep,
+                    backgroundColor: Brand.accent,
+                    foregroundColor: Brand.deep,
                   ),
                   icon: const Icon(Icons.camera_alt_rounded, size: 18),
                 ),
@@ -423,7 +423,7 @@ class _Header extends StatelessWidget {
               onPressed: onRetry,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
-                side: const BorderSide(color: Brand.gold),
+                side: BorderSide(color: Brand.accent),
                 minimumSize: const Size(120, 44),
               ),
               icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -466,14 +466,14 @@ class _Header extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0x26FFFFFF),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0x66F1AF35)),
+                border: Border.all(color: Brand.accent.withValues(alpha: 0.40)),
               ),
               child: Text(
                 t(context, 'Not Registered'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFFFE3A6),
+                  color: Brand.onDeepHighlight,
                 ),
               ),
             ),
@@ -498,7 +498,7 @@ class _MobileLine extends StatelessWidget {
         Icon(
           Icons.phone_iphone_rounded,
           size: large ? 20 : 16,
-          color: const Color(0xFFFFE3A6),
+          color: Brand.onDeepHighlight,
         ),
         const SizedBox(width: 6),
         Flexible(
@@ -527,10 +527,10 @@ class _Initials extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 32,
         fontWeight: FontWeight.w800,
-        color: Brand.maroon,
+        color: Brand.primary,
       ),
     );
   }
@@ -554,10 +554,10 @@ class _Item extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: Brand.maroon),
+      leading: Icon(icon, color: Brand.primary),
       title: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: Brand.ink,
@@ -569,13 +569,13 @@ class _Item extends StatelessWidget {
           if (value != null)
             Text(
               t(context, value!),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Brand.inkMuted,
               ),
             ),
-          const Icon(Icons.chevron_right_rounded, color: Brand.maroon),
+          Icon(Icons.chevron_right_rounded, color: Brand.primary),
         ],
       ),
       onTap: onTap,

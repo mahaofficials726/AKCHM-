@@ -1,42 +1,82 @@
 import 'package:flutter/material.dart';
 
-/// Colours and artwork of the Mahasabha identity (maroon, gold, cream).
+import 'app_theme.dart';
+
+/// Semantic colours and the Mahasabha artwork.
+///
+/// Themed colours are getters over [AppPalette.active], the preset an
+/// administrator publishes (Royal Blue by default), so they cannot be used in
+/// `const` expressions. Colours named after the artwork stay fixed because
+/// they must match the bitmaps.
 abstract final class Brand {
-  /// Deep maroon: headings, borders, filled controls.
-  static const Color maroon = Color(0xFF7E030D);
+  static AppPalette get _p => AppPalette.active;
 
-  /// Lighter maroon: top of filled-control gradients.
-  static const Color maroonBright = Color(0xFFA1091F);
+  /// Buttons, links, selected controls and accents on light surfaces.
+  static Color get primary => _p.primary;
 
-  /// Darkest maroon: bottom of gradients, artwork's lower edge.
-  static const Color maroonDeep = Color(0xFF4C0301);
+  /// Lighter [primary]: top of filled-control gradients.
+  static Color get primaryBright =>
+      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.16)!;
 
-  /// Colour of the full artwork's top edge.
-  static const Color maroonTop = Color(0xFF80020F);
+  /// Headers, navigation bars, the bottom of gradients.
+  static Color get deep => _p.deep;
 
-  /// Colour of the short banner's top edge.
-  static const Color bannerTop = Color(0xFF8B0110);
-
-  /// Colour of the short banner's bottom edge.
-  static const Color bannerBottom = Color(0xFF760107);
-
-  /// Gold accent.
-  static const Color gold = Color(0xFFF1AF35);
+  /// Highlight on [deep] surfaces: nav indicator, header rules, icon tints.
+  static Color get accent =>
+      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.55)!;
 
   /// Page background below the header.
-  static const Color cream = Color(0xFFFEF3E2);
+  static Color get background => _p.background;
+
+  /// Cards, sheets and inputs.
+  static Color get surface => _p.surface;
 
   /// Fill of a selected option.
-  static const Color creamSelected = Color(0xFFFDEBCB);
+  static Color get selected =>
+      Color.alphaBlend(_p.primary.withValues(alpha: 0.11), _p.surface);
 
-  /// Body text on cream.
-  static const Color ink = Color(0xFF2B1512);
+  /// Body text.
+  static Color get ink => Color.lerp(_p.deep, const Color(0xFF000000), 0.2)!;
 
-  /// Secondary text and hints on cream or white.
-  static const Color inkMuted = Color(0xFF7A5F5A);
+  /// Secondary text and hints.
+  static Color get inkMuted =>
+      Color.lerp(_p.deep, const Color(0xFF8C95A6), 0.62)!;
 
   /// Resting border of inputs.
-  static const Color fieldBorder = Color(0xFFC79A93);
+  static Color get fieldBorder =>
+      Color.lerp(_p.deep, const Color(0xFFFFFFFF), 0.72)!;
+
+  /// Card and divider borders.
+  static Color get hairline =>
+      Color.lerp(_p.deep, const Color(0xFFFFFFFF), 0.87)!;
+
+  /// Light wash for highlighted panels and placeholders.
+  static Color get tint =>
+      Color.alphaBlend(_p.primary.withValues(alpha: 0.06), _p.surface);
+
+  /// Stronger wash, e.g. the far end of a panel gradient.
+  static Color get tintStrong =>
+      Color.alphaBlend(_p.primary.withValues(alpha: 0.14), _p.surface);
+
+  /// Decorative rules and ornaments on light surfaces.
+  static Color get ornament =>
+      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.3)!;
+
+  /// Highlighted text and icons on [deep] headers.
+  static Color get onDeepHighlight =>
+      Color.lerp(_p.primary, const Color(0xFFFFFFFF), 0.72)!;
+
+  /// Artwork gold (emblem ring, banner lettering). Not themed.
+  static const Color gold = Color(0xFFF1AF35);
+
+  /// Colour of the full artwork's top edge. Not themed.
+  static const Color artworkTop = Color(0xFF80020F);
+
+  /// Colour of the short banner's top edge. Not themed.
+  static const Color bannerTop = Color(0xFF8B0110);
+
+  /// Colour of the short banner's bottom edge. Not themed.
+  static const Color bannerBottom = Color(0xFF760107);
 
   /// Validation errors.
   static const Color error = Color(0xFFB3261E);

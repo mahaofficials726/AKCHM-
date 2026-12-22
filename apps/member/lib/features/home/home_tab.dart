@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/api.dart';
+import '../../shared/language.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/widgets/app_ui.dart';
@@ -178,7 +179,9 @@ final FutureProvider<HomeContent> homeContentProvider =
     FutureProvider<HomeContent>((Ref ref) async {
       try {
         return HomeContent.fromJson(
-          await ref.read(apiClientProvider).getMap('/public/home', auth: false),
+          await ref
+              .read(apiClientProvider)
+              .getMap('/public/home${contentLang(ref)}', auth: false),
         );
       } on Object {
         return const HomeContent(slides: <HomeSlide>[], loadFailed: true);
@@ -189,7 +192,11 @@ final FutureProvider<List<HomeAnnouncement>> allAnnouncementsProvider =
     FutureProvider<List<HomeAnnouncement>>((Ref ref) async {
       final Map<String, dynamic> data = await ref
           .read(apiClientProvider)
-          .getMap('/public/announcements?page=1&pageSize=50', auth: false);
+          .getMap(
+            '/public/announcements?page=1&pageSize=50'
+            '${contentLang(ref, join: '&')}',
+            auth: false,
+          );
       return Json.list(
         data,
         'items',
@@ -1258,10 +1265,9 @@ class _VisionMissionCard extends StatelessWidget {
                       t(context, body),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontFamilyFallback: Brand.serifFallback,
+                        fontFamilyFallback: Brand.fontFallback,
                         fontSize: 15.5,
                         height: 1.6,
-                        fontStyle: FontStyle.italic,
                         color: Brand.ink,
                       ),
                     ),

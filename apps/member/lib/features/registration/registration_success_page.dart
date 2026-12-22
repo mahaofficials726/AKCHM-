@@ -69,7 +69,7 @@ class RegistrationSuccessPage extends StatelessWidget {
                     t(context, 'Registration Submitted'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamilyFallback: Brand.serifFallback,
+                      fontFamilyFallback: Brand.fontFallback,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: Brand.primary,

@@ -124,10 +124,9 @@ abstract final class Brand {
   /// Width / height of [footer].
   static const double footerAspectRatio = 941 / 214;
 
-  /// Serif used for display headings.
-  static const List<String> serifFallback = <String>[
-    'Noto Serif',
-    'Georgia',
-    'serif',
-  ];
+  /// Fallback for letters the app font (Inter) lacks, such as Kannada.
+  ///
+  /// The same sans-serif everywhere, so headings, cards and body text on
+  /// every page look like one font.
+  static const List<String> fontFallback = <String>['sans-serif'];
 }

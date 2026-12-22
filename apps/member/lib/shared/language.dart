@@ -54,3 +54,9 @@ class LanguageController extends Notifier<AppLanguage?> {
     await ref.read(sharedPreferencesProvider).setString(_key, language.code);
   }
 }
+
+/// `lang=kn` when the app is in Kannada, so the server returns the office's
+/// Kannada text (English where none is saved); empty in English. Watching
+/// the language makes the content reload when it changes.
+String contentLang(Ref ref, {String join = '?'}) =>
+    ref.watch(languageProvider) == AppLanguage.kannada ? '${join}lang=kn' : '';

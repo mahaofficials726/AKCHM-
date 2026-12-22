@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/api.dart';
+import '../../shared/language.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/notices.dart';
@@ -113,7 +114,7 @@ final FutureProvider<List<CommunityService>> servicesProvider =
     FutureProvider<List<CommunityService>>((Ref ref) async {
       final Map<String, dynamic> j = await ref
           .read(apiClientProvider)
-          .getMap('/public/services', auth: false);
+          .getMap('/public/services${contentLang(ref)}', auth: false);
       return Json.list(j, 'items', CommunityService.fromJson);
     });
 

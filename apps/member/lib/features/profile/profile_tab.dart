@@ -21,7 +21,7 @@ import 'support_page.dart';
 final FutureProvider<List<AppPageLink>> appPagesProvider =
     FutureProvider<List<AppPageLink>>((Ref ref) async {
       try {
-        return await ref.read(profileRepositoryProvider).pages();
+        return await ref.watch(profileRepositoryProvider).pages();
       } on Object {
         return const <AppPageLink>[];
       }

@@ -490,4 +490,21 @@ const Map<String, String> _kn = <String, String>{
   'Reply from the office': 'ಕಚೇರಿಯಿಂದ ಉತ್ತರ',
   'Open link': 'ಲಿಂಕ್ ತೆರೆಯಿರಿ',
   'Could not open the link.': 'ಲಿಂಕ್ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+  // Sign-in, OTP and password messages.
+  'A new OTP has been sent.': 'ಹೊಸ OTP ಕಳುಹಿಸಲಾಗಿದೆ.',
+  'Accept the Terms & Conditions and Privacy Policy to sign in':
+      'ಸೈನ್ ಇನ್ ಮಾಡಲು ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು ಹಾಗೂ ಗೌಪ್ಯತಾ ನೀತಿಯನ್ನು ಒಪ್ಪಿಕೊಳ್ಳಿ',
+  'Enter a password': 'ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
+  'Password does not meet the rules below':
+      'ಪಾಸ್‌ವರ್ಡ್ ಕೆಳಗಿನ ನಿಯಮಗಳನ್ನು ಪೂರೈಸುತ್ತಿಲ್ಲ',
+  'Enter the OTP sent to your email and set a new password.':
+      'ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಕಳುಹಿಸಿದ OTP ನಮೂದಿಸಿ ಮತ್ತು ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ.',
+  'Password updated. Sign in with your new password.':
+      'ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  'Enter the 6-digit OTP sent to {mobile}.':
+      '{mobile} ಗೆ ಕಳುಹಿಸಿದ 6-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ.',
+  'Google sign-in will be available after the Google OAuth client is configured.':
+      'Google ಸೈನ್ ಇನ್ ಶೀಘ್ರದಲ್ಲೇ ಲಭ್ಯವಾಗಲಿದೆ.',
+  'Service enquiry': 'ಸೇವೆ ಕುರಿತು ವಿಚಾರಣೆ',
+  'Community Service Portal': 'ಸಮುದಾಯ ಸೇವಾ ಪೋರ್ಟಲ್',
 };

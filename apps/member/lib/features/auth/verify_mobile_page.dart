@@ -103,7 +103,11 @@ class _VerifyMobilePageState extends ConsumerState<VerifyMobilePage> {
       key: _form,
       child: AuthScaffold(
         title: t(context, 'Verify Mobile'),
-        subtitle: 'Enter the 6-digit OTP sent to +91 ******$last4.',
+        subtitle: tf(
+          context,
+          'Enter the 6-digit OTP sent to {mobile}.',
+          <String, Object?>{'mobile': '+91 ******$last4'},
+        ),
         children: <Widget>[
           const FieldLabel('OTP'),
           OtpField(

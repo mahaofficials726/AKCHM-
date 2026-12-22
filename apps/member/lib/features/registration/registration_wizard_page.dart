@@ -665,7 +665,7 @@ class _Header extends StatelessWidget {
                 child: Text(
                   t(context, title),
                   style: TextStyle(
-                    fontFamilyFallback: Brand.serifFallback,
+                    fontFamilyFallback: Brand.fontFallback,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
                     color: Brand.primary,

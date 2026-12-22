@@ -538,6 +538,7 @@ model Announcement {
   imagePaths  String[]  @default([]) // up to 3 files in storage/public
   eventDate   DateTime? @db.Date // optional: the day of the event announced
   location    String? // optional: where it takes place
+  kn          Json      @default("{}") // Kannada versions of the text fields; empty ones fall back to English
   pinned      Boolean   @default(false)
   published   Boolean   @default(true)
   publishedAt DateTime  @default(now())
@@ -565,6 +566,7 @@ model Service {
   contactEmail     String?
   sortOrder        Int      @default(0)
   published        Boolean  @default(true)
+  kn               Json     @default("{}") // Kannada versions of the text fields
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -573,7 +575,7 @@ model Service {
 
 model HomeContent {
   id               String   @id @default("default")
-  slides           Json     @default("[]") // [{ title, body, imagePath }]
+  slides           Json     @default("[]") // [{ title, body, titleKn, bodyKn, imagePath }]
   aboutBody        String?
   aboutImagePath   String?
   visionTitle      String?
@@ -582,6 +584,7 @@ model HomeContent {
   missionTitle     String?
   missionBody      String?
   missionImagePath String?
+  kn               Json     @default("{}") // Kannada: aboutBody, visionTitle, visionBody, missionTitle, missionBody
   updatedAt        DateTime @updatedAt
 }
 
@@ -595,6 +598,7 @@ model AppPage {
   linkUrl   String?
   sortOrder Int      @default(0)
   published Boolean  @default(false)
+  kn        Json     @default("{}") // Kannada title and content
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

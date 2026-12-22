@@ -11,6 +11,7 @@ import { ApiError, conflict, invalid, notFound, unauthorized } from '../../commo
 import { PrismaService } from '../../common/prisma.service';
 import { PasswordRule } from '../auth/auth.controller';
 import { publishedTheme } from '../../domain/app-theme';
+import { contentLang, local } from '../../domain/content-language';
 
 type ReqHeaders = Record<string, string | string[] | undefined>;
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : null;
@@ -307,14 +308,17 @@ export class MemberAppController {
   @Get('public/bootstrap') async bootstrap() { const org = await this.org(); return { branding: { logoUrl: org.logoUrl }, theme: org.theme, organization: org, footer: org, policies: [], signInPolicies: [], auth: { otpEnabled: true, googleEnabled: false, registrationOpen: true }, versions: { branding: 1, organization: 1, home: 1, footer: 1 }, contentVersion: 'server' }; }
   private async org() { const s = await this.prisma.organizationSettings.findUnique({ where: { id: 'default' } }); return { logoUrl: s?.logoPath ? `/api/v1/files/public/${s.logoPath}` : null, footerText: s?.footerText ?? null, postalAddress: s?.postalAddress ?? null, socialLinks: [], theme: await publishedTheme(this.prisma) }; }
   // public/home, public/announcements and public/services are served by ContentController.
-  @Get('public/policies') async policies() {
+  // `?lang=kn` returns the Kannada title and text where the office has entered them.
+  @Get('public/policies') async policies(@Query('lang') langParam?: string) {
+    const lang = contentLang(langParam);
     const rows = await this.prisma.appPage.findMany({ where: { published: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
-    return { items: rows.map((p) => ({ slug: p.slug, title: p.title, linkUrl: p.linkUrl, sortOrder: p.sortOrder, updatedAt: p.updatedAt })) };
+    return { items: rows.map((p) => ({ slug: p.slug, title: local(lang, p.kn, 'title', p.title), titleEn: p.title, linkUrl: p.linkUrl, sortOrder: p.sortOrder, updatedAt: p.updatedAt })) };
   }
-  @Get('public/policies/:slug') async policy(@Param('slug') slug: string) {
+  @Get('public/policies/:slug') async policy(@Param('slug') slug: string, @Query('lang') langParam?: string) {
+    const lang = contentLang(langParam);
     const p = await this.prisma.appPage.findFirst({ where: { slug, published: true } });
     if (!p) throw notFound('Page');
-    return { slug: p.slug, title: p.title, content: p.content, linkUrl: p.linkUrl, updatedAt: p.updatedAt };
+    return { slug: p.slug, title: local(lang, p.kn, 'title', p.title), content: local(lang, p.kn, 'content', p.content), linkUrl: p.linkUrl, updatedAt: p.updatedAt };
   }
   @Get('public/registration-config') async registrationConfig() { const opts = await this.prisma.masterOption.findMany({ where: { isActive: true }, orderBy: [{ categoryKey: 'asc' }, { sortOrder: 'asc' }] }); const options: Record<string, unknown[]> = {}; for (const o of opts) (options[o.categoryKey] ??= []).push({ id: o.id, code: o.code, label: o.label }); return { fields: [], options, categories: Object.keys(options).map((key) => ({ key, label: key })), workflow: { otpEnabled: true, registrationOpen: true, minimumAgeYears: 0 } }; }
   @Get('public/locations/districts') async districts() { return { items: await this.prisma.district.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true, code: true } }) }; }

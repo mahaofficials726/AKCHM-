@@ -99,17 +99,27 @@ class PolicyDoc {
 /// A page the office lists under Profile: shown as text, or opened as a link.
 class AppPageLink {
   /// Creates an entry.
-  const AppPageLink({required this.slug, required this.title, this.linkUrl});
+  const AppPageLink({
+    required this.slug,
+    required this.title,
+    this.titleEn = '',
+    this.linkUrl,
+  });
 
   /// Parses an item of `/public/policies`.
   factory AppPageLink.fromJson(Map<String, dynamic> j) => AppPageLink(
     slug: Json.string(j, 'slug'),
     title: Json.string(j, 'title'),
+    titleEn: Json.string(j, 'titleEn'),
     linkUrl: Json.stringOrNull(j, 'linkUrl'),
   );
 
   /// Address of the page on the server.
   final String slug;
+
+  /// English title, also when [title] is the Kannada one; used to find
+  /// Terms and Privacy by name in either language.
+  final String titleEn;
 
   /// Menu label.
   final String title;
@@ -164,9 +174,14 @@ class SupportRequest {
 /// Account, settings, policies and support calls.
 class ProfileRepository {
   /// Creates the repository.
-  ProfileRepository(this._api);
+  ProfileRepository(this._api, {this.kannada = false});
 
   final ApiClient _api;
+
+  /// Whether published pages are read in Kannada.
+  final bool kannada;
+
+  String get _lang => kannada ? '?lang=kn' : '';
 
   /// The signed-in member.
   Future<Profile> me() async => Profile.fromJson(await _api.getMap('/me'));
@@ -247,13 +262,13 @@ class ProfileRepository {
 
   /// Published pages listed under Profile, in the office's order.
   Future<List<AppPageLink>> pages() =>
-      _api.getItems('/public/policies', fromJson: AppPageLink.fromJson);
+      _api.getItems('/public/policies$_lang', fromJson: AppPageLink.fromJson);
 
   /// The published page at [slug], or null when it is not published.
   Future<PolicyDoc?> page(String slug) async {
     try {
       final Map<String, dynamic> doc = await _api.getMap(
-        '/public/policies/${Uri.encodeComponent(slug)}',
+        '/public/policies/${Uri.encodeComponent(slug)}$_lang',
         auth: false,
       );
       return PolicyDoc(
@@ -271,7 +286,7 @@ class ProfileRepository {
   Future<PolicyDoc?> policy(String keyword) async {
     final String k = keyword.toLowerCase();
     for (final AppPageLink p in await pages()) {
-      if ('${p.slug} ${p.title}'.toLowerCase().contains(k)) {
+      if ('${p.slug} ${p.title} ${p.titleEn}'.toLowerCase().contains(k)) {
         return page(p.slug);
       }
     }
@@ -282,7 +297,10 @@ class ProfileRepository {
 /// The profile repository.
 final Provider<ProfileRepository> profileRepositoryProvider =
     Provider<ProfileRepository>(
-      (Ref ref) => ProfileRepository(ref.watch(apiClientProvider)),
+      (Ref ref) => ProfileRepository(
+        ref.watch(apiClientProvider),
+        kannada: ref.watch(languageProvider) == AppLanguage.kannada,
+      ),
     );
 
 /// Whether the account with this id has saved its profile on this device.

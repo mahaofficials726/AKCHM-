@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/api.dart';
+import '../../shared/language.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/widgets/brand_button.dart';
@@ -65,7 +66,7 @@ final FutureProviderFamily<ServiceDetail, String> serviceDetailProvider =
       return ServiceDetail.fromJson(
         await ref
             .read(apiClientProvider)
-            .getMap('/public/services/$slug', auth: false),
+            .getMap('/public/services/$slug${contentLang(ref)}', auth: false),
       );
     });
 
@@ -150,7 +151,7 @@ class ServiceDetailPage extends ConsumerWidget {
                   Text(
                     service.title,
                     style: TextStyle(
-                      fontFamilyFallback: Brand.serifFallback,
+                      fontFamilyFallback: Brand.fontFallback,
                       fontSize: 28,
                       height: 1.2,
                       fontWeight: FontWeight.w800,
@@ -276,8 +277,9 @@ class ServiceDetailPage extends ConsumerWidget {
             label: 'Ask for Help',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) =>
-                    SupportPage(subject: 'Service enquiry: ${service.title}'),
+                builder: (_) => SupportPage(
+                  subject: '${t(context, 'Service enquiry')}: ${service.title}',
+                ),
               ),
             ),
           ),
@@ -407,7 +409,7 @@ class _Section extends StatelessWidget {
         Text(
           t(context, title),
           style: TextStyle(
-            fontFamilyFallback: Brand.serifFallback,
+            fontFamilyFallback: Brand.fontFallback,
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: Brand.primary,

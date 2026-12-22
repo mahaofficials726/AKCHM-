@@ -51,7 +51,7 @@ class TabHeader extends StatelessWidget {
                 Text(
                   t(context, title),
                   style: const TextStyle(
-                    fontFamilyFallback: Brand.serifFallback,
+                    fontFamilyFallback: Brand.fontFallback,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,

@@ -131,7 +131,7 @@ class _Heading extends StatelessWidget {
           'Select Language',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamilyFallback: Brand.serifFallback,
+            fontFamilyFallback: Brand.fontFallback,
             fontSize: 30,
             height: 1.2,
             fontWeight: FontWeight.w800,

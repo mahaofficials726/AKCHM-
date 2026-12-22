@@ -61,7 +61,7 @@ class AuthScaffold extends StatelessWidget {
                             title,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontFamilyFallback: Brand.serifFallback,
+                              fontFamilyFallback: Brand.fontFallback,
                               fontSize: 30,
                               height: 1.2,
                               fontWeight: FontWeight.w800,

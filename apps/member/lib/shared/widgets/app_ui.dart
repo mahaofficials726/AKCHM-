@@ -52,7 +52,7 @@ abstract final class Ui {
 
   /// Display heading (section titles).
   static TextStyle get heading => TextStyle(
-    fontFamilyFallback: Brand.serifFallback,
+    fontFamilyFallback: Brand.fontFallback,
     fontSize: 20,
     fontWeight: FontWeight.w800,
     color: Brand.primary,

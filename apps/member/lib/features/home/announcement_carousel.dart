@@ -300,8 +300,7 @@ class AnnouncementBanner extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontFamilyFallback: Brand.serifFallback,
-                                fontStyle: FontStyle.italic,
+                                fontFamilyFallback: Brand.fontFallback,
                                 fontSize: 14.5 * k,
                                 height: 1.3,
                                 color: Brand.primary,

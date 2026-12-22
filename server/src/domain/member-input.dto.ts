@@ -3,6 +3,7 @@ import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength, Validat
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
 const emptyToNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? (value.trim() === '' ? null : value.trim()) : value);
+const trimToNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') || null : value);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const nn = (_: object, v: unknown) => v !== null && v !== undefined;
 
@@ -23,10 +24,13 @@ export class MemberInputDto {
   @IsOptional() @IsString() nativeTalukId?: string;
   @IsOptional() @Transform(emptyToNull) @ValidateIf(nn) @IsString() nativeGramPanchayatId?: string | null;
   @IsOptional() @Transform(emptyToNull) @ValidateIf(nn) @IsString() nativeVillageId?: string | null;
+  /** Typed village name; resolved to (or created as) a village in the chosen gram panchayat. Overrides nativeVillageId. */
+  @IsOptional() @Transform(trimToNull) @ValidateIf(nn) @IsString() @MaxLength(120) nativeVillageName?: string | null;
   @IsOptional() @IsString() presentDistrictId?: string;
   @IsOptional() @IsString() presentTalukId?: string;
   @IsOptional() @Transform(emptyToNull) @ValidateIf(nn) @IsString() presentGramPanchayatId?: string | null;
   @IsOptional() @Transform(emptyToNull) @ValidateIf(nn) @IsString() presentVillageId?: string | null;
+  @IsOptional() @Transform(trimToNull) @ValidateIf(nn) @IsString() @MaxLength(120) presentVillageName?: string | null;
 
   @IsOptional() @Matches(DATE, { message: 'Use the format YYYY-MM-DD.' }) dateOfBirth?: string;
   @IsOptional() @Transform(emptyToNull) @ValidateIf(nn) @IsString() @MaxLength(120) gotraBedagu?: string | null;

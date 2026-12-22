@@ -2,7 +2,7 @@
 
 export const OPTIONS: Record<string, [code: string, label: string][]> = {
   GENDER: [['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']],
-  CASTE: [['CHANNA_DASAR', 'Channa Dasar'], ['BOLEYA_DASAR', 'Boleya Dasar'], ['MALA_DASARI', 'Mala Dasari'], ['HOLEYA_DASARI', 'Holeya Dasari']],
+  CASTE: [['CHANNA_DASAR', 'Channa Dasar'], ['BOLEYA_DASAR', 'Holeya Dasar'], ['MALA_DASARI', 'Mala Dasari'], ['HOLEYA_DASARI', 'Holeya Dasari']],
   EDUCATION: [
     ['NONE', 'No formal education'], ['PRIMARY', 'Primary school'], ['HIGH_SCHOOL', 'High school (SSLC)'], ['PUC', 'Pre-university (PUC)'],
     ['DIPLOMA', 'Diploma / ITI'], ['GRADUATE', 'Graduate'], ['POST_GRADUATE', 'Post-graduate'], ['DOCTORATE', 'Doctorate'], ['OTHER', 'Other'],

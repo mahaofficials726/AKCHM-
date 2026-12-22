@@ -4,18 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
+import '../../shared/links.dart';
 import '../../shared/notices.dart';
+import '../../shared/widgets/brand_button.dart';
 import '../../shared/widgets/tab_header.dart';
 import 'profile_repository.dart';
 
-/// Shows a published policy (Terms & Conditions, Privacy Policy) from the
-/// admin CMS.
+/// Shows a published page (Terms & Conditions, Privacy Policy, ...) that the
+/// office manages under App Content → Profile pages.
 class PolicyPage extends ConsumerStatefulWidget {
-  /// Creates the page.
-  const PolicyPage({super.key, required this.keyword, required this.title});
+  /// Creates the page, found by [slug] or else by [keyword].
+  const PolicyPage({
+    super.key,
+    this.keyword = '',
+    this.slug,
+    required this.title,
+  }) : assert(slug != null || keyword != '');
 
-  /// Word to find the policy by (in its slug or title).
+  /// Word to find the page by (in its slug or title).
   final String keyword;
+
+  /// The page's exact address, when known (from the Profile list).
+  final String? slug;
 
   /// Title shown while loading or when not found.
   final String title;
@@ -25,9 +35,14 @@ class PolicyPage extends ConsumerStatefulWidget {
 }
 
 class _PolicyPageState extends ConsumerState<PolicyPage> {
-  late Future<PolicyDoc?> _doc = ref
-      .read(profileRepositoryProvider)
-      .policy(widget.keyword);
+  late Future<PolicyDoc?> _doc = _load();
+
+  Future<PolicyDoc?> _load() {
+    final ProfileRepository repo = ref.read(profileRepositoryProvider);
+    return widget.slug != null
+        ? repo.page(widget.slug!)
+        : repo.policy(widget.keyword);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +59,7 @@ class _PolicyPageState extends ConsumerState<PolicyPage> {
           if (snap.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(
-                  () => _doc = ref
-                      .read(profileRepositoryProvider)
-                      .policy(widget.keyword),
-                ),
+                onPressed: () => setState(() => _doc = _load()),
                 child: Text(
                   '${t(context, errorText(snap.error!))}\n${t(context, 'Tap to retry.')}',
                   textAlign: TextAlign.center,
@@ -82,7 +93,15 @@ class _PolicyPageState extends ConsumerState<PolicyPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                DmstMarkdown(doc.content, selectable: true),
+                if (doc.content.trim().isNotEmpty)
+                  DmstMarkdown(doc.content, selectable: true),
+                if (doc.linkUrl != null) ...<Widget>[
+                  const SizedBox(height: 16),
+                  BrandButton(
+                    label: t(context, 'Open link'),
+                    onPressed: () => openExternalLink(context, doc.linkUrl!),
+                  ),
+                ],
               ],
             ),
           );

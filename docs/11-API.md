@@ -82,7 +82,7 @@ Delegation rule: when saving a role matrix, every code being **added or removed*
 
 - `GET /lookups/options` → `{ GENDER: [{id, code, label}], CASTE: [...], EDUCATION: [...], OCCUPATION: [...], MARITAL_STATUS: [...], RELATIONSHIP: [...] }`
   - GENDER: MALE Male, FEMALE Female, OTHER Other
-  - CASTE: CHANNA_DASAR Channa Dasar, BOLEYA_DASAR Boleya Dasar, MALA_DASARI Mala Dasari, HOLEYA_DASARI Holeya Dasari
+  - CASTE: CHANNA_DASAR Channa Dasar, BOLEYA_DASAR Holeya Dasar, MALA_DASARI Mala Dasari, HOLEYA_DASARI Holeya Dasari
   - EDUCATION: NONE No formal education, PRIMARY, HIGH_SCHOOL (SSLC), PUC, DIPLOMA (Diploma / ITI), GRADUATE, POST_GRADUATE, DOCTORATE, OTHER ("Other" → send `educationOther` text)
   - OCCUPATION: GOVT Govt, PUBLIC_SECTOR Public Sector, PRIVATE_SECTOR Private Sector, AGRICULTURIST Agriculturist, RETIRED Retired, OTHERS Others
   - MARITAL_STATUS: MARRIED Married, UNMARRIED Unmarried

@@ -91,10 +91,12 @@ export type MemberInput = {
   nativeTalukId?: string;
   nativeGramPanchayatId?: string;
   nativeVillageId?: string;
+  nativeVillageName?: string | null;
   presentDistrictId?: string;
   presentTalukId?: string;
   presentGramPanchayatId?: string;
   presentVillageId?: string;
+  presentVillageName?: string | null;
   dateOfBirth?: string;
   gotraBedagu?: string;
   educationId?: string;

@@ -114,11 +114,11 @@ export function memberToInput(m: Member): MemberInput {
     nativeDistrictId: m.nativePlace?.district?.id ?? "",
     nativeTalukId: m.nativePlace?.taluk?.id ?? "",
     nativeGramPanchayatId: m.nativePlace?.gramPanchayat?.id ?? "",
-    nativeVillageId: m.nativePlace?.village?.id ?? "",
+    nativeVillageName: m.nativePlace?.village?.name ?? "",
     presentDistrictId: m.presentPlace?.district?.id ?? "",
     presentTalukId: m.presentPlace?.taluk?.id ?? "",
     presentGramPanchayatId: m.presentPlace?.gramPanchayat?.id ?? "",
-    presentVillageId: m.presentPlace?.village?.id ?? "",
+    presentVillageName: m.presentPlace?.village?.name ?? "",
     dateOfBirth: m.dateOfBirth ?? "",
     gotraBedagu: m.gotraBedagu ?? "",
     educationId: m.education?.id ?? "",
@@ -145,7 +145,7 @@ export function cleanInput(v: MemberInput, opts: Options | null, mode: "create" 
   for (const [k, val] of Object.entries(v)) {
     if (val === "" || val === undefined) {
       if (mode === "patch" && (OPTIONAL_IDS as readonly string[]).includes(k)) out[k] = null;
-      else if (mode === "patch" && ["gotraBedagu", "rdNumber", "postalAddress", "remarks", "educationOther", "mobile"].includes(k)) out[k] = null;
+      else if (mode === "patch" && ["nativeVillageName", "presentVillageName", "gotraBedagu", "rdNumber", "postalAddress", "remarks", "educationOther", "mobile"].includes(k)) out[k] = null;
       continue;
     }
     out[k] = val;
@@ -261,7 +261,7 @@ export function MemberForm({
     presentDistrictId: v.nativeDistrictId ?? "",
     presentTalukId: v.nativeTalukId ?? "",
     presentGramPanchayatId: v.nativeGramPanchayatId ?? "",
-    presentVillageId: v.nativeVillageId ?? "",
+    presentVillageName: v.nativeVillageName ?? "",
   });
 
   return (
@@ -283,7 +283,7 @@ export function MemberForm({
 
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="rounded-xl border border-line p-4">
-          <LocationPicker legend="8. Native place" prefix="native" value={value as Record<string, string>} required={["District", "Taluk"]} errors={errors}
+          <LocationPicker legend="8. Native place" prefix="native" value={value as Record<string, string>} required={["District", "Taluk"]} errors={errors} villageText
             onChange={(p) => onChange(same ? { ...p, ...copyNative({ ...value, ...p }) } : p)} />
         </div>
         <div className="rounded-xl border border-line p-4">
@@ -294,7 +294,7 @@ export function MemberForm({
               if (e.target.checked) onChange(copyNative(value));
             }} />
           </div>
-          <LocationPicker legend="9. Present residential place" hideLegend prefix="present" value={value as Record<string, string>} required={["District", "Taluk"]} errors={errors} disabled={same} onChange={(p) => onChange(p)} />
+          <LocationPicker legend="9. Present residential place" hideLegend prefix="present" value={value as Record<string, string>} required={["District", "Taluk"]} errors={errors} villageText disabled={same} onChange={(p) => onChange(p)} />
           {head && <p className="mt-2 text-xs text-muted">The family&apos;s location and Family ID use the head&apos;s present district and taluk.</p>}
         </div>
       </section>

@@ -6,6 +6,7 @@ import '../../shared/api.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/widgets/brand_logo.dart';
+import '../../shared/widgets/exit_guard.dart';
 import '../../shared/widgets/motion.dart';
 import '../profile/profile_tab.dart';
 import '../registration/my_registrations_tab.dart';
@@ -53,6 +54,18 @@ class HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Back on another tab returns to Home; on Home it asks before exiting.
+    return ExitGuard(
+      onBack: () {
+        if (_index == 0) return false;
+        select(0);
+        return true;
+      },
+      child: _scaffold(context),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Brand.background,
       // The brand banner (logos and organisation name) stays at the top of

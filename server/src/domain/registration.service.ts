@@ -149,6 +149,30 @@ export class RegistrationService {
     };
   }
 
+  /**
+   * A typed village name becomes a village id: an existing village of that name
+   * (case ignored) in the chosen gram panchayat, or a new one. Runs inside the
+   * registration transaction, so a failed registration creates nothing.
+   */
+  private async resolveVillageNames(tx: Tx, full: Full, input: MemberInputDto, prefix = '') {
+    const e: Record<string, string> = {};
+    for (const kind of ['native', 'present'] as const) {
+      const name = input[`${kind}VillageName`];
+      if (name === undefined) continue;
+      const out = full as Record<string, unknown>;
+      if (!name) { out[`${kind}VillageId`] = null; continue; }
+      const g = full[`${kind}GramPanchayatId`] as string | null | undefined;
+      if (!g || !(await tx.gramPanchayat.findFirst({ where: { id: g, isActive: true }, select: { id: true } }))) {
+        e[`${prefix}${kind}VillageName`] = 'Select the gram panchayat first.';
+        continue;
+      }
+      const found = await tx.village.findFirst({ where: { gramPanchayatId: g, name: { equals: name, mode: 'insensitive' } }, select: { id: true, isActive: true } });
+      if (found && !found.isActive) await tx.village.update({ where: { id: found.id }, data: { isActive: true } });
+      out[`${kind}VillageId`] = found?.id ?? (await tx.village.create({ data: { gramPanchayatId: g, name }, select: { id: true } })).id;
+    }
+    return e;
+  }
+
   private merge(base: Partial<Full>, input: MemberInputDto): Full {
     const out = { ...base } as Full;
     for (const k of MEMBER_INPUT_KEYS) {
@@ -190,6 +214,7 @@ export class RegistrationService {
       for (const [i, input] of req.members.entries()) {
         const isHead = !!input.isHead;
         const full = this.merge({ agricultureLand: false, ownSite: false, ownBuilding: false }, input);
+        Object.assign(errors, await this.resolveVillageNames(tx, full, input, `members.${i}.`));
         if (isHead && !full.relationshipId && selfRel) full.relationshipId = selfRel.id;
         Object.assign(errors, await this.validateMember(tx, full, isHead, opts, `members.${i}.`));
         if (full.aadhaar) {
@@ -260,7 +285,8 @@ export class RegistrationService {
     if (input.isHead !== undefined && input.isHead !== row.isHead) throw invalid({ isHead: 'The head of the family cannot be changed here.' });
     const opts = await this.options(tx);
     const full = this.merge(this.toFull(row), input);
-    const errors = await this.validateMember(tx, full, row.isHead, opts);
+    const errors = await this.resolveVillageNames(tx, full, input);
+    Object.assign(errors, await this.validateMember(tx, full, row.isHead, opts));
     if (Object.keys(errors).length) throw invalid(errors);
     const data: Prisma.MemberUncheckedUpdateInput = this.data(full, opts);
     const changes: { field: string; oldValue: string | null; newValue: string | null }[] = [];

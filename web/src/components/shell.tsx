@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  BarChart3, ChevronDown, ClipboardCheck, KeyRound, LayoutDashboard, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen,
+  BarChart3, ChevronDown, ClipboardCheck, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen,
   Settings, ShieldCheck, UserPlus, Users, UsersRound,
 } from "lucide-react";
 import { useAuth, type Module } from "@/lib/auth";
@@ -21,6 +21,7 @@ export const NAV: { module: Module; label: string; href: string; icon: React.Com
   { module: "roles", label: "Roles & Permissions", href: "/roles", icon: ShieldCheck },
   // App Content is governed by the Settings permissions.
   { module: "settings", label: "App Content", href: "/content", icon: Megaphone },
+  { module: "settings", label: "Help & Support", href: "/support", icon: LifeBuoy },
   { module: "settings", label: "Settings", href: "/settings", icon: Settings },
 ];
 

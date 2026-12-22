@@ -84,13 +84,81 @@ class Profile {
 /// A published policy (terms, privacy, ...).
 class PolicyDoc {
   /// Creates a policy.
-  const PolicyDoc({required this.title, required this.content});
+  const PolicyDoc({required this.title, required this.content, this.linkUrl});
 
   /// Title.
   final String title;
 
   /// Markdown body.
   final String content;
+
+  /// Web address, when the office added this page as a link.
+  final String? linkUrl;
+}
+
+/// A page the office lists under Profile: shown as text, or opened as a link.
+class AppPageLink {
+  /// Creates an entry.
+  const AppPageLink({required this.slug, required this.title, this.linkUrl});
+
+  /// Parses an item of `/public/policies`.
+  factory AppPageLink.fromJson(Map<String, dynamic> j) => AppPageLink(
+    slug: Json.string(j, 'slug'),
+    title: Json.string(j, 'title'),
+    linkUrl: Json.stringOrNull(j, 'linkUrl'),
+  );
+
+  /// Address of the page on the server.
+  final String slug;
+
+  /// Menu label.
+  final String title;
+
+  /// Web address to open instead of showing text, when set.
+  final String? linkUrl;
+}
+
+/// A Help & Support request and the office's answer.
+class SupportRequest {
+  /// Creates a request.
+  const SupportRequest({
+    required this.ticketNo,
+    required this.subject,
+    required this.message,
+    required this.status,
+    this.adminReply,
+    this.createdAt,
+  });
+
+  /// Parses an item of `/me/support`.
+  factory SupportRequest.fromJson(Map<String, dynamic> j) => SupportRequest(
+    ticketNo: Json.string(j, 'ticketNo'),
+    subject: Json.string(j, 'subject'),
+    message: Json.string(j, 'message'),
+    status: Json.stringOrNull(j, 'status') ?? 'OPEN',
+    adminReply: Json.stringOrNull(j, 'adminReply'),
+    createdAt: DateTime.tryParse(
+      Json.stringOrNull(j, 'createdAt') ?? '',
+    )?.toLocal(),
+  );
+
+  /// e.g. SUP-000012.
+  final String ticketNo;
+
+  /// Subject.
+  final String subject;
+
+  /// What the person wrote.
+  final String message;
+
+  /// OPEN, IN_PROGRESS, RESOLVED or CLOSED.
+  final String status;
+
+  /// The office's reply, once written.
+  final String? adminReply;
+
+  /// When it was sent.
+  final DateTime? createdAt;
 }
 
 /// Account, settings, policies and support calls.
@@ -173,29 +241,41 @@ class ProfileRepository {
     return '${(r as Map)['ticketNo'] ?? ''}';
   }
 
-  /// The first published policy whose title or slug contains [keyword].
+  /// The person's own support requests, newest first.
+  Future<List<SupportRequest>> mySupport() =>
+      _api.getItems('/me/support', fromJson: SupportRequest.fromJson);
+
+  /// Published pages listed under Profile, in the office's order.
+  Future<List<AppPageLink>> pages() =>
+      _api.getItems('/public/policies', fromJson: AppPageLink.fromJson);
+
+  /// The published page at [slug], or null when it is not published.
+  Future<PolicyDoc?> page(String slug) async {
+    try {
+      final Map<String, dynamic> doc = await _api.getMap(
+        '/public/policies/${Uri.encodeComponent(slug)}',
+        auth: false,
+      );
+      return PolicyDoc(
+        title: Json.string(doc, 'title'),
+        content: Json.string(doc, 'content'),
+        linkUrl: Json.stringOrNull(doc, 'linkUrl'),
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// The first published page whose title or slug contains [keyword].
   Future<PolicyDoc?> policy(String keyword) async {
-    final List<Map<String, dynamic>> all = await _api.getItems(
-      '/public/policies',
-      fromJson: (Map<String, dynamic> j) => j,
-    );
     final String k = keyword.toLowerCase();
-    final Map<String, dynamic>? match = all
-        .cast<Map<String, dynamic>?>()
-        .firstWhere(
-          (Map<String, dynamic>? p) =>
-              '${p!['slug']} ${p['title']}'.toLowerCase().contains(k),
-          orElse: () => null,
-        );
-    if (match == null) return null;
-    final Map<String, dynamic> doc = await _api.getMap(
-      '/public/policies/${match['slug']}',
-      auth: false,
-    );
-    return PolicyDoc(
-      title: Json.string(doc, 'title'),
-      content: Json.string(doc, 'content'),
-    );
+    for (final AppPageLink p in await pages()) {
+      if ('${p.slug} ${p.title}'.toLowerCase().contains(k)) {
+        return page(p.slug);
+      }
+    }
+    return null;
   }
 }
 

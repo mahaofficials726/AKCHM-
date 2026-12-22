@@ -227,8 +227,8 @@ function Wizard() {
               // Pre-fill the family's places from the first member to save typing.
               setMembers((ms) => [...ms, {
                 isHead: false,
-                nativeDistrictId: h?.nativeDistrictId, nativeTalukId: h?.nativeTalukId, nativeGramPanchayatId: h?.nativeGramPanchayatId, nativeVillageId: h?.nativeVillageId,
-                presentDistrictId: h?.presentDistrictId, presentTalukId: h?.presentTalukId, presentGramPanchayatId: h?.presentGramPanchayatId, presentVillageId: h?.presentVillageId,
+                nativeDistrictId: h?.nativeDistrictId, nativeTalukId: h?.nativeTalukId, nativeGramPanchayatId: h?.nativeGramPanchayatId, nativeVillageName: h?.nativeVillageName,
+                presentDistrictId: h?.presentDistrictId, presentTalukId: h?.presentTalukId, presentGramPanchayatId: h?.presentGramPanchayatId, presentVillageName: h?.presentVillageName,
                 casteId: h?.casteId, postalAddress: h?.postalAddress,
               }]);
               setOpen(members.length);

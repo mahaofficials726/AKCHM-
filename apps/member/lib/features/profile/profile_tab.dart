@@ -8,12 +8,24 @@ import '../../app/navigation.dart';
 import '../../shared/brand.dart';
 import '../../shared/i18n.dart';
 import '../../shared/language.dart';
+import '../../shared/links.dart';
 import '../../shared/notices.dart';
 import '../auth/auth_repository.dart';
 import 'account_pages.dart';
 import 'policy_page.dart';
 import 'profile_repository.dart';
 import 'support_page.dart';
+
+/// Pages the office publishes under Profile (Terms & Conditions, Privacy
+/// Policy, links). Empty when offline, so the menu still opens.
+final FutureProvider<List<AppPageLink>> appPagesProvider =
+    FutureProvider<List<AppPageLink>>((Ref ref) async {
+      try {
+        return await ref.read(profileRepositoryProvider).pages();
+      } on Object {
+        return const <AppPageLink>[];
+      }
+    });
 
 /// Profile: who is signed in, account settings and sign-out.
 class ProfileTab extends ConsumerWidget {
@@ -62,7 +74,12 @@ class ProfileTab extends ConsumerWidget {
     ).push(MaterialPageRoute<void>(builder: (_) => page));
     return RefreshIndicator(
       color: Brand.primary,
-      onRefresh: () => ref.refresh(profileProvider.future),
+      onRefresh: () async {
+        ref
+          ..invalidate(appPagesProvider)
+          ..invalidate(profileProvider);
+        await ref.read(profileProvider.future);
+      },
       child: ListView(
         padding: EdgeInsets.zero,
         children: <Widget>[
@@ -118,26 +135,19 @@ class ProfileTab extends ConsumerWidget {
                     label: t(context, 'Help & Support'),
                     onTap: () => open(const SupportPage()),
                   ),
-                  _Item(
-                    icon: Icons.description_outlined,
-                    label: t(context, 'Terms & Conditions'),
-                    onTap: () => open(
-                      const PolicyPage(
-                        keyword: 'terms',
-                        title: 'Terms & Conditions',
-                      ),
+                  // Added, ordered and removed by the office in the admin panel.
+                  for (final AppPageLink p
+                      in ref.watch(appPagesProvider).valueOrNull ??
+                          const <AppPageLink>[])
+                    _Item(
+                      icon: p.linkUrl != null
+                          ? Icons.open_in_new_rounded
+                          : _pageIcon(p),
+                      label: t(context, p.title),
+                      onTap: () => p.linkUrl != null
+                          ? openExternalLink(context, p.linkUrl!)
+                          : open(PolicyPage(slug: p.slug, title: p.title)),
                     ),
-                  ),
-                  _Item(
-                    icon: Icons.privacy_tip_outlined,
-                    label: t(context, 'Privacy Policy'),
-                    onTap: () => open(
-                      const PolicyPage(
-                        keyword: 'privacy',
-                        title: 'Privacy Policy',
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -534,6 +544,12 @@ class _Initials extends StatelessWidget {
       ),
     );
   }
+}
+
+IconData _pageIcon(AppPageLink p) {
+  final String k = '${p.slug} ${p.title}'.toLowerCase();
+  if (k.contains('privacy')) return Icons.privacy_tip_outlined;
+  return Icons.description_outlined;
 }
 
 class _Item extends StatelessWidget {

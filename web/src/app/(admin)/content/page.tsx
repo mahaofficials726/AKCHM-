@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ImagePlus, Megaphone, Pencil, Pin, Plus, Trash2, X, HandHeart } from "lucide-react";
+import { ExternalLink, FileText, ImagePlus, Megaphone, Pencil, Pin, Plus, Trash2, X, HandHeart } from "lucide-react";
 import { ConfirmDialog, Modal, useToast } from "@/components/overlay";
 import { PageHeader, RequirePerm } from "@/components/shell";
 import { Button, Card, EmptyState, ErrorState, IconButton, Input, Select, Skeleton, StatusBadge, Switch, Tabs, Textarea, cx } from "@/components/ui";
@@ -10,11 +10,13 @@ import { useApi } from "@/lib/hooks";
 
 /**
  * App Content: what people see in the mobile app.
- * Announcements (up to 3 images each), Services and the Home page
- * (slider, About Us, Vision, Mission). Saved changes show in the app at once.
+ * Announcements (up to 3 images each), Services, the Home page
+ * (slider, About Us, Vision, Mission) and the pages listed under Profile
+ * (Terms & Conditions, Privacy Policy, links). Saved changes show in the app at once.
  */
 
-type Tab = "announcements" | "services" | "home";
+type Tab = "announcements" | "services" | "home" | "pages";
+type AppPage = { id: string; slug: string; title: string; content: string; linkUrl: string | null; sortOrder: number; published: boolean; updatedAt: string };
 type Img = { key: string; url: string };
 
 type Announcement = {
@@ -56,7 +58,7 @@ export default function ContentPage() {
 function ContentScreen() {
   const [tab, setTabState] = useState<Tab>(() => {
     const t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
-    return t === "services" || t === "home" ? t : "announcements";
+    return t === "services" || t === "home" || t === "pages" ? t : "announcements";
   });
   const setTab = (t: Tab) => {
     setTabState(t);
@@ -64,11 +66,11 @@ function ContentScreen() {
   };
   return (
     <>
-      <PageHeader title="App Content" subtitle="Announcements, services and home page content shown in the mobile app." crumbs={[{ label: "App Content" }]} />
+      <PageHeader title="App Content" subtitle="Announcements, services, home page and profile pages shown in the mobile app." crumbs={[{ label: "App Content" }]} />
       <div className="mb-5">
-        <Tabs label="Content sections" value={tab} onChange={setTab} tabs={[{ value: "announcements", label: "Announcements" }, { value: "services", label: "Services" }, { value: "home", label: "Home page" }]} />
+        <Tabs label="Content sections" value={tab} onChange={setTab} tabs={[{ value: "announcements", label: "Announcements" }, { value: "services", label: "Services" }, { value: "home", label: "Home page" }, { value: "pages", label: "Profile pages" }]} />
       </div>
-      {tab === "announcements" ? <Announcements /> : tab === "services" ? <Services /> : <HomeForm />}
+      {tab === "announcements" ? <Announcements /> : tab === "services" ? <Services /> : tab === "pages" ? <Pages /> : <HomeForm />}
     </>
   );
 }
@@ -419,7 +421,7 @@ function HomeForm() {
         action={canUpdate && v.slides.length < 8 && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => patch({ slides: [...v.slides, { title: "", body: "", image: [] }] })}>Add slide</Button>}
       >
         {v.slides.length === 0 ? (
-          <p className="text-sm text-muted">No slides yet. The app shows its built-in slides until you add one.</p>
+          <p className="text-sm text-muted">No slides yet, so the app shows two built-in text slides. Add a slide and save to replace them.</p>
         ) : (
           <ul className="flex flex-col gap-5">
             {v.slides.map((s, i) => (
@@ -459,5 +461,105 @@ function HomeForm() {
         </div>
       )}
     </div>
+  );
+}
+
+/* ---------------- Profile pages ---------------- */
+
+function Pages() {
+  const { can } = useAuth();
+  const toast = useToast();
+  const { data, error, reload } = useApi<{ items: AppPage[] }>("/content/pages");
+  const [edit, setEdit] = useState<AppPage | "new" | null>(null);
+  const [del, setDel] = useState<AppPage | null>(null);
+
+  if (error && !data) return <Card><ErrorState error={error} onRetry={reload} /></Card>;
+  if (!data) return <Skeleton className="h-80 w-full" />;
+  return (
+    <>
+      <Card
+        title="Profile pages"
+        action={can("settings.create") && <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => setEdit("new")}>New page or link</Button>}
+        bodyClass="p-0"
+      >
+        <p className="border-b border-line px-5 py-3 text-sm text-muted">
+          Published pages appear in this order under Profile in the app. A page shows its text; a link opens the web address instead. The sign-in screen links to the pages whose titles contain &ldquo;Terms&rdquo; and &ldquo;Privacy&rdquo;.
+        </p>
+        {data.items.length === 0 ? (
+          <EmptyState icon={<FileText className="size-6" aria-hidden />} title="No pages yet" body="Add Terms & Conditions, Privacy Policy or any other page or link." />
+        ) : (
+          <ul className="divide-y divide-line">
+            {data.items.map((p) => (
+              <li key={p.id} className="flex items-start gap-4 px-5 py-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-bg text-muted">
+                  {p.linkUrl ? <ExternalLink className="size-5" aria-hidden /> : <FileText className="size-5" aria-hidden />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{p.title}</p>
+                    <StatusBadge tone={p.published ? "success" : "neutral"} label={p.published ? "Published" : "Draft"} />
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted">
+                    {p.linkUrl ? p.linkUrl : p.content.trim() ? p.content.replace(/[#*_>`]/g, "").slice(0, 200) : "No text yet."}
+                  </p>
+                  <p className="mt-1.5 text-xs text-muted">Position {p.sortOrder + 1} · Updated {date(p.updatedAt)}</p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  {can("settings.update") && <IconButton label={`Edit ${p.title}`} onClick={() => setEdit(p)}><Pencil className="size-4" /></IconButton>}
+                  {can("settings.delete") && <IconButton label={`Delete ${p.title}`} onClick={() => setDel(p)}><Trash2 className="size-4" /></IconButton>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      {edit && <PageModal item={edit === "new" ? null : edit} nextOrder={data.items.length} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger title="Delete this page?" body={del?.title} confirmLabel="Delete page"
+        onConfirm={async () => { await api(`/content/pages/${del!.id}`, { method: "DELETE" }); toast("Page deleted"); reload(); }} />
+    </>
+  );
+}
+
+function PageModal({ item, nextOrder, onClose, onSaved }: { item: AppPage | null; nextOrder: number; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [kind, setKind] = useState<"text" | "link">(item?.linkUrl ? "link" : "text");
+  const [v, setV] = useState({ title: item?.title ?? "", content: item?.content ?? "", linkUrl: item?.linkUrl ?? "", position: String((item?.sortOrder ?? nextOrder) + 1), published: item?.published ?? true });
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setFields({});
+    try {
+      const pos = Math.max(1, Math.floor(Number(v.position) || 1));
+      const body = { title: v.title, content: kind === "text" ? v.content : "", linkUrl: kind === "link" ? v.linkUrl : null, sortOrder: pos - 1, published: v.published };
+      if (item) await api(`/content/pages/${item.id}`, { method: "PATCH", body });
+      else await api("/content/pages", { body });
+      toast(item ? "Page updated" : "Page added");
+      onSaved();
+    } catch (e) {
+      if (e instanceof ApiError) setFields(e.fields);
+      toast(errMsg(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title={item ? "Edit page" : "New page or link"} width="max-w-2xl"
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} onClick={save}>{item ? "Save changes" : "Add page"}</Button></>}>
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+          <Input label="Title" required maxLength={120} value={v.title} error={fields.title ?? fields.slug} onChange={(e) => setV({ ...v, title: e.target.value })} help="Shown in the app's Profile menu, e.g. Terms & Conditions." />
+          <Input label="Position" type="number" min={1} value={v.position} error={fields.sortOrder} onChange={(e) => setV({ ...v, position: e.target.value })} />
+        </div>
+        <Tabs label="Page type" value={kind} onChange={setKind} tabs={[{ value: "text", label: "Page with text" }, { value: "link", label: "Link to a website" }]} />
+        {kind === "text" ? (
+          <Textarea label="Text" rows={14} maxLength={50000} value={v.content} error={fields.content} onChange={(e) => setV({ ...v, content: e.target.value })}
+            help="Start a line with ## for a heading, - for a bullet. Wrap words in **double stars** for bold." />
+        ) : (
+          <Input label="Web address" required type="url" maxLength={500} placeholder="https://" value={v.linkUrl} error={fields.linkUrl ?? fields.content} onChange={(e) => setV({ ...v, linkUrl: e.target.value })} help="Opens in the phone's browser." />
+        )}
+        <label className="flex items-center gap-3 text-sm"><Switch label="Show in the app" checked={v.published} onChange={(published) => setV({ ...v, published })} /> Show in the app</label>
+      </div>
+    </Modal>
   );
 }

@@ -180,7 +180,7 @@ class FakeBackend implements HttpClientAdapter {
       ]),
       'CASTE': _opts('c', <(String, String)>[
         ('CHANNA_DASAR', 'Channa Dasar'),
-        ('BOLEYA_DASAR', 'Boleya Dasar'),
+        ('BOLEYA_DASAR', 'Holeya Dasar'),
         ('MALA_DASARI', 'Mala Dasari'),
         ('HOLEYA_DASARI', 'Holeya Dasari'),
       ]),
@@ -434,7 +434,35 @@ class FakeBackend implements HttpClientAdapter {
     on(
       'GET',
       '/public/policies',
-      (_) => (200, <String, Object>{'items': <Object>[]}),
+      (_) => (
+        200,
+        <String, Object>{
+          'items': <Map<String, Object?>>[
+            <String, Object?>{
+              'slug': 'terms-and-conditions',
+              'title': 'Terms & Conditions',
+              'linkUrl': null,
+            },
+            <String, Object?>{
+              'slug': 'privacy-policy',
+              'title': 'Privacy Policy',
+              'linkUrl': null,
+            },
+          ],
+        },
+      ),
     );
+    on('GET', '/public/policies/:slug', (Call c) {
+      final bool terms = c.path.endsWith('terms-and-conditions');
+      return (
+        200,
+        <String, Object?>{
+          'slug': terms ? 'terms-and-conditions' : 'privacy-policy',
+          'title': terms ? 'Terms & Conditions' : 'Privacy Policy',
+          'content': terms ? 'Be accurate.' : 'We keep your details safe.',
+          'linkUrl': null,
+        },
+      );
+    });
   }
 }

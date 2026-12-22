@@ -139,7 +139,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('ಚೆನ್ನದಾಸರ್'), findsOneWidget);
-      expect(find.text('ಬೋಳೆಯ ದಾಸರ್'), findsOneWidget);
+      expect(find.text('ಹೊಲೆಯ ದಾಸರ್'), findsOneWidget);
       expect(find.text('ಮಾಲಾದಾಸರಿ'), findsOneWidget);
       expect(find.text('ಹೊಲೆಯದಾಸರಿ'), findsOneWidget);
     },

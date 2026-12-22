@@ -23,8 +23,10 @@ export function locKey(prefix: string, l: Level) {
  * `prefix` "" gives districtId…, "native" gives nativeDistrictId…, "present" gives presentDistrictId….
  */
 export function LocationPicker({
-  prefix = "", value, onChange, required = [], errors = {}, legend, depth = 4, disabled, hideLegend,
+  prefix = "", value, onChange, required = [], errors = {}, legend, depth = 4, disabled, hideLegend, villageText,
 }: {
+  /** Village is typed as free text into `${prefix}VillageName` instead of picked from a list. */
+  villageText?: boolean;
   hideLegend?: boolean; prefix?: string; value: Record<string, string | undefined | null>; onChange: (patch: Record<string, string>) => void;
   required?: Level[]; errors?: Record<string, string>; legend?: string; depth?: 2 | 3 | 4; disabled?: boolean;
 }) {
@@ -40,7 +42,7 @@ export function LocationPicker({
         const next: Record<Level, Ref[]> = { District: [], Taluk: [], GramPanchayat: [], Village: [] };
         next.District = await fetchLocations("districts");
         for (let i = 1; i < levels.length; i++) {
-          if (!ids[i - 1]) break;
+          if (!ids[i - 1] || (villageText && levels[i] === "Village")) break;
           next[levels[i]] = await fetchLocations(KIND[levels[i]], ids[i - 1]);
         }
         if (live) setLists(next);
@@ -57,6 +59,8 @@ export function LocationPicker({
   const set = (i: number, v: string) => {
     const patch: Record<string, string> = { [locKey(prefix, levels[i])]: v };
     for (let j = i + 1; j < levels.length; j++) patch[locKey(prefix, levels[j])] = "";
+    // A typed village name survives a change of gram panchayat, but not of district or taluk.
+    if (villageText && i < 2) patch[`${prefix}VillageName`] = "";
     onChange(patch);
   };
 
@@ -64,7 +68,20 @@ export function LocationPicker({
     <fieldset className="min-w-0">
       {legend && <legend className={cx("mb-2 text-[13px] font-semibold", hideLegend && "sr-only")}>{legend}</legend>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {levels.map((l, i) => (
+        {levels.map((l, i) => villageText && l === "Village" ? (
+          <Input
+            key={l}
+            label={LABEL[l]}
+            required={required.includes(l)}
+            disabled={disabled || !ids[i - 1]}
+            value={value[`${prefix}VillageName`] ?? ""}
+            onChange={(e) => onChange({ [`${prefix}VillageName`]: e.target.value })}
+            placeholder={!ids[i - 1] ? `Select ${LABEL[levels[i - 1]].toLowerCase()} first` : "Type the village name"}
+            maxLength={120}
+            autoComplete="off"
+            error={errors[`${prefix}VillageName`] ?? errors[locKey(prefix, l)]}
+          />
+        ) : (
           <Select
             key={l}
             label={LABEL[l]}

@@ -334,6 +334,34 @@ model MemberAccount {
   otpChallenges    AppOtp[]
   registrations    AppRegistration[]
   drafts           AppDraft[]
+  supportTickets   SupportTicket[]
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+/// Help & Support request raised from the member app.
+model SupportTicket {
+  id          String        @id @default(cuid())
+  ticketNo    String        @unique
+  accountId   String
+  account     MemberAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category    String
+  subject     String
+  message     String
+  status      SupportStatus @default(OPEN)
+  adminReply  String?
+  repliedAt   DateTime?
+  repliedById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([accountId, createdAt])
 }
 
 model MemberSession {
@@ -555,6 +583,20 @@ model HomeContent {
   missionBody      String?
   missionImagePath String?
   updatedAt        DateTime @updatedAt
+}
+
+/// Pages listed in the app's Profile (Terms & Conditions, Privacy Policy, ...).
+/// A page shows its `content` (Markdown) in the app, or opens `linkUrl` when set.
+model AppPage {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  content   String   @default("")
+  linkUrl   String?
+  sortOrder Int      @default(0)
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ───────────── Audit ─────────────

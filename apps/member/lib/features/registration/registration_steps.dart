@@ -144,6 +144,12 @@ Widget _optionPicker(
   );
 }
 
+/// Server error key for a typed village name: `nativeVillageId` →
+/// `nativeVillageName`, `present.villageId` → `present.villageName`.
+String villageNameKey(String idKey) => idKey.endsWith('Id')
+    ? '${idKey.substring(0, idKey.length - 2)}Name'
+    : idKey;
+
 /// The four cascading place pickers for [chain].
 List<Widget> placePickers(
   StepContext c, {
@@ -194,7 +200,7 @@ List<Widget> placePickers(
           ..district = p
           ..taluk = null
           ..gramPanchayat = null
-          ..village = null;
+          ..villageName = '';
       },
     ),
     fieldGap,
@@ -211,7 +217,7 @@ List<Widget> placePickers(
         chain
           ..taluk = p
           ..gramPanchayat = null
-          ..village = null;
+          ..villageName = '';
       },
     ),
     if (c.shows(g) || chain.gramPanchayat != null) ...<Widget>[
@@ -223,24 +229,34 @@ List<Widget> placePickers(
         load: () => c.repo.gramPanchayats(chain.taluk!.id),
         on: chain.taluk != null,
         disabledHint: 'Select taluk first',
-        set: (PlaceRef? p) {
-          if (p == chain.gramPanchayat) return;
-          chain
-            ..gramPanchayat = p
-            ..village = null;
-        },
+        // A typed village name is kept when only the gram panchayat changes.
+        set: (PlaceRef? p) => chain.gramPanchayat = p,
       ),
     ],
-    if (c.shows(v) || chain.village != null) ...<Widget>[
+    if (c.shows(v) || chain.villageName.isNotEmpty) ...<Widget>[
       fieldGap,
-      picker(
-        k: v,
-        label: '$prefix Village',
-        value: chain.village,
-        load: () => c.repo.villages(chain.gramPanchayat!.id),
-        on: chain.gramPanchayat != null,
-        disabledHint: 'Select gram panchayat first',
-        set: (PlaceRef? p) => chain.village = p,
+      // The village is typed: the office's village lists are incomplete.
+      BoundTextField(
+        key: ValueKey<String>('field-$v'),
+        label: t(c.context, '$prefix Village'),
+        required: c.needs(v),
+        initial: chain.villageName,
+        hint: t(c.context, 'Enter the village name'),
+        icon: Icons.location_on_outlined,
+        maxLength: 120,
+        textCapitalization: TextCapitalization.words,
+        readOnly: !enabled,
+        validator: c.needs(v)
+            ? tValidator(
+                c.context,
+                Validators.required('Enter the village name'),
+              )
+            : null,
+        serverError: c.errors[v] ?? c.errors[villageNameKey(v)],
+        onChanged: (String text) => c.update(
+          () => chain.villageName = text,
+          <String>[v, villageNameKey(v)],
+        ),
       ),
     ],
   ];
@@ -614,6 +630,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
       'nativeTalukId',
       'nativeGramPanchayatId',
       'nativeVillageId',
+      'nativeVillageName',
     ],
     build: (StepContext c) => <Widget>[
       const _Note('Where your family originally comes from.'),
@@ -634,6 +651,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
       'present.talukId',
       'present.gramPanchayatId',
       'present.villageId',
+      'present.villageName',
       'familyCode',
       'relationshipId',
     ],
@@ -693,7 +711,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                   f.present.district != null &&
                   f.present.district == f.native.district &&
                   f.present.taluk == f.native.taluk &&
-                  f.present.village == f.native.village &&
+                  f.present.villageName == f.native.villageName &&
                   f.present.gramPanchayat == f.native.gramPanchayat,
               title: Text(t(c.context, 'Same as native place')),
               onChanged: (bool? v) => c.update(
@@ -705,7 +723,7 @@ final List<WizardStep> wizardSteps = <WizardStep>[
                       ..district = null
                       ..taluk = null
                       ..gramPanchayat = null
-                      ..village = null;
+                      ..villageName = '';
                   }
                 },
                 <String>[
@@ -1051,6 +1069,7 @@ String normalizeErrorKey(String key) {
     'talukId',
     'gramPanchayatId',
     'villageId',
+    'villageName',
     'addressLine',
     'pincode',
   };

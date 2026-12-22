@@ -327,7 +327,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final String option in const <String>[
         'Channa Dasar',
-        'Boleya Dasar',
+        'Holeya Dasar',
         'Mala Dasari',
         'Holeya Dasari',
       ]) {

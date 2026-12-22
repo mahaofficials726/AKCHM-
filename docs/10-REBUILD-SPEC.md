@@ -31,7 +31,7 @@ stack. This file is the single contract for every agent working on the rebuild.
 | 4 | Phone No. | `mobile`, 10-digit Indian mobile (6–9 start), required for head, optional for others; not unique |
 | 5 | Aadhaar No. | 12 digits + Verhoeff check. Store keyed hash (dup detection + exact search) + last 4 + AES-256-GCM encrypted full value. Full value shown only with `*.viewSensitive` |
 | 6 | Gender | master option GENDER: Male / Female / Other |
-| 7 | Caste | master option CASTE: Channa Dasar, Boleya Dasar, Mala Dasari, Holeya Dasari |
+| 7 | Caste | master option CASTE: Channa Dasar, Holeya Dasar, Mala Dasari, Holeya Dasari |
 | 8 | Native place | district, taluk, gram panchayat, village (cascading, location master) |
 | 9 | Present residential place | district, taluk, gram panchayat, village (cascading) |
 | 10 | Unique ID | `memberCode`, format `DIST-TALU-0000-00` e.g. `BENG-ANEK-0001-01`. Issued ONLY when the application is approved (requirement 3). Before that the record shows its application number |

@@ -84,7 +84,6 @@ const Map<String, String> _kn = <String, String>{
   'Create an Account': 'ಖಾತೆ ತೆರೆಯಿರಿ',
   'Create Account': 'ಖಾತೆ ತೆರೆಯಿರಿ',
   'Continue with Google': 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ',
-  'Use Demo Account': 'ಡೆಮೊ ಖಾತೆ ಬಳಸಿ',
   'Register to get started': 'ಪ್ರಾರಂಭಿಸಲು ನೋಂದಾಯಿಸಿ',
   'Already have an account?': 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?',
   'Email ID': 'ಇಮೇಲ್ ಐಡಿ',
@@ -463,7 +462,7 @@ const Map<String, String> _kn = <String, String>{
   'Retired': 'ನಿವೃತ್ತ',
   'Others': 'ಇತರರು',
   'Channa Dasar': 'ಚೆನ್ನದಾಸರ್',
-  'Boleya Dasar': 'ಬೋಳೆಯ ದಾಸರ್',
+  'Holeya Dasar': 'ಹೊಲೆಯ ದಾಸರ್',
   'Mala Dasari': 'ಮಾಲಾದಾಸರಿ',
   'Holeya Dasari': 'ಹೊಲೆಯದಾಸರಿ',
 
@@ -476,4 +475,19 @@ const Map<String, String> _kn = <String, String>{
   'Pinned': 'ಮುಖ್ಯ',
   'Previous slide': 'ಹಿಂದಿನ ಸ್ಲೈಡ್',
   'Next slide': 'ಮುಂದಿನ ಸ್ಲೈಡ್',
+
+  // Exit, typed village, support history, profile pages
+  'Exit app?': 'ಆ್ಯಪ್‌ನಿಂದ ನಿರ್ಗಮಿಸಬೇಕೆ?',
+  'Are you sure you want to exit?': 'ನೀವು ಖಚಿತವಾಗಿ ನಿರ್ಗಮಿಸಲು ಬಯಸುವಿರಾ?',
+  'Exit': 'ನಿರ್ಗಮಿಸಿ',
+  'Enter the village name': 'ಗ್ರಾಮದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ',
+  'Select the gram panchayat first.': 'ಮೊದಲು ಗ್ರಾಮ ಪಂಚಾಯತ್ ಆಯ್ಕೆಮಾಡಿ.',
+  'My requests': 'ನನ್ನ ವಿನಂತಿಗಳು',
+  'Open': 'ತೆರೆದಿದೆ',
+  'In progress': 'ಪ್ರಗತಿಯಲ್ಲಿದೆ',
+  'Resolved': 'ಪರಿಹರಿಸಲಾಗಿದೆ',
+  'Closed': 'ಮುಚ್ಚಲಾಗಿದೆ',
+  'Reply from the office': 'ಕಚೇರಿಯಿಂದ ಉತ್ತರ',
+  'Open link': 'ಲಿಂಕ್ ತೆರೆಯಿರಿ',
+  'Could not open the link.': 'ಲಿಂಕ್ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
 };

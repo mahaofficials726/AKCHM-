@@ -11,12 +11,16 @@ import '../../shared/validators.dart';
 import '../../shared/widgets/auth_scaffold.dart';
 import '../../shared/widgets/brand_button.dart';
 import '../../shared/widgets/brand_field.dart';
+import '../../shared/widgets/exit_guard.dart';
 import '../profile/policy_page.dart';
 import '../profile/profile_repository.dart';
 import 'auth_repository.dart';
 import 'create_account_page.dart';
 import 'forgot_password_page.dart';
 import 'verify_mobile_page.dart';
+
+/// "Continue with Google" stays hidden until Google sign-in is set up.
+const bool _googleSignIn = false;
 
 /// Screen 03: sign in with a mobile number, Member ID or email and password.
 class SignInPage extends ConsumerStatefulWidget {
@@ -84,6 +88,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       color: Brand.primary,
       decoration: TextDecoration.underline,
     );
+    return ExitGuard(child: _buildForm(context, link));
+  }
+
+  Widget _buildForm(BuildContext context, TextStyle link) {
     return Form(
       key: _form,
       child: AuthScaffold(
@@ -197,29 +205,16 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             ),
           ),
           const SizedBox(height: 10),
-          BrandOutlineButton(
-            label: t(context, 'Continue with Google'),
-            onPressed: () => showMessage(
-              context,
-              'Google sign-in will be available after the Google OAuth client is configured.',
+          if (_googleSignIn) ...<Widget>[
+            BrandOutlineButton(
+              label: t(context, 'Continue with Google'),
+              onPressed: () => showMessage(
+                context,
+                'Google sign-in will be available after the Google OAuth client is configured.',
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          BrandLink(
-            label: t(context, 'Use Demo Account'),
-            onPressed: () => setState(() {
-              _userId.text = '9845012301';
-              _password.text = 'Member@2026';
-              _agreed = true;
-              _agreeError = false;
-            }),
-          ),
-          Text(
-            t(context, 'Demo: 9845012301  /  Member@2026'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Brand.inkMuted),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           BrandOutlineButton(
             label: t(context, 'Create an Account'),
             onPressed: () => _open(const CreateAccountPage()),

@@ -8,7 +8,7 @@ import {
 import { AuditService } from '../../common/audit.service';
 import { AuthUser, CurrentUser, Public, RequirePermission } from '../../common/auth';
 import { config } from '../../common/config';
-import { conflict, notFound } from '../../common/errors';
+import { conflict, invalid, notFound } from '../../common/errors';
 import { checkImage, fileUrl, store } from '../../common/files';
 import { PrismaService } from '../../common/prisma.service';
 
@@ -92,6 +92,21 @@ class HomeDto {
   @IsOptional() @Transform(trimNull) @ValidateIf(nullable) @IsString() @MaxLength(120) missionTitle?: string | null;
   @IsOptional() @Transform(trimNull) @ValidateIf(nullable) @IsString() @MaxLength(2000) missionBody?: string | null;
   @IsOptional() @Transform(trimNull) @ValidateIf(nullable) @Matches(IMAGE_KEY, KEY_MSG) missionImage?: string | null;
+}
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HTTP_URL = /^https?:\/\/\S+$/i;
+
+class PageDto {
+  @Transform(trim) @IsString() @MinLength(2, { message: 'Enter a title.' }) @MaxLength(120) title: string;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(80) @Matches(SLUG, { message: 'Use lowercase letters, numbers and dashes.' }) slug?: string;
+  @IsOptional() @IsString() @MaxLength(50000) content?: string;
+  @IsOptional() @Transform(trimNull) @ValidateIf(nullable) @Matches(HTTP_URL, { message: 'Enter a full link starting with https://' }) @MaxLength(500) linkUrl?: string | null;
+  @IsOptional() @IsInt() @Min(0) sortOrder?: number;
+  @IsOptional() @IsBoolean() published?: boolean;
+}
+class PagePatchDto extends PageDto {
+  @IsOptional() declare title: string;
 }
 
 type AnnouncementRow = { id: string; title: string; body: string; imagePaths: string[]; eventDate: Date | null; location: string | null; pinned: boolean; published: boolean; publishedAt: Date; updatedAt: Date };
@@ -270,6 +285,68 @@ export class ContentController {
     });
     await this.audit.log(u.actor, 'content.homeUpdate', 'HomeContent', 'default', 'Updated the home page content', { before, after });
     return this.homeAdmin();
+  }
+
+  // ───────────── Profile pages (admin) ─────────────
+  // Terms & Conditions, Privacy Policy and any other page or link the app
+  // lists under Profile. The app reads them from /public/policies.
+
+  @Get('content/pages') @RequirePermission('settings.read')
+  async pages() {
+    return { items: await this.prisma.appPage.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }) };
+  }
+
+  private async freePageSlug(title: string, wanted?: string, exceptId?: string) {
+    const base = wanted || slug(title).replace(/^service$/, 'page');
+    for (let i = 1; i < 200; i++) {
+      const candidate = i === 1 ? base : `${base}-${i}`;
+      const taken = await this.prisma.appPage.findUnique({ where: { slug: candidate } });
+      if (!taken || taken.id === exceptId) return candidate;
+      if (wanted) throw conflict('Another page already uses this address.', { fields: { slug: 'Another page already uses this address.' } });
+    }
+    throw conflict('Choose a different title.');
+  }
+
+  private checkPage(content: string, linkUrl: string | null | undefined, published: boolean) {
+    if (published && !linkUrl && !content.trim())
+      throw invalid({ content: 'Write the page text or add a link before publishing.' });
+  }
+
+  @Post('content/pages') @RequirePermission('settings.create')
+  async addPage(@Body() b: PageDto, @CurrentUser() u: AuthUser) {
+    const content = b.content ?? '';
+    this.checkPage(content, b.linkUrl, b.published ?? false);
+    const max = await this.prisma.appPage.aggregate({ _max: { sortOrder: true } });
+    const p = await this.prisma.appPage.create({
+      data: { title: b.title, slug: await this.freePageSlug(b.title, b.slug), content, linkUrl: b.linkUrl ?? null, published: b.published ?? false, sortOrder: b.sortOrder ?? (max._max.sortOrder ?? -1) + 1 },
+    });
+    await this.audit.log(u.actor, 'content.pageCreate', 'AppPage', p.id, `Added page "${p.title}"`, { after: p });
+    return p;
+  }
+
+  @Patch('content/pages/:id') @RequirePermission('settings.update')
+  async patchPage(@Param('id') id: string, @Body() b: PagePatchDto, @CurrentUser() u: AuthUser) {
+    const before = await this.prisma.appPage.findUnique({ where: { id } });
+    if (!before) throw notFound('Page');
+    this.checkPage(b.content ?? before.content, b.linkUrl === undefined ? before.linkUrl : b.linkUrl, b.published ?? before.published);
+    const p = await this.prisma.appPage.update({
+      where: { id },
+      data: {
+        title: b.title, content: b.content, linkUrl: b.linkUrl, sortOrder: b.sortOrder, published: b.published,
+        slug: b.slug && b.slug !== before.slug ? await this.freePageSlug(b.title ?? before.title, b.slug, id) : undefined,
+      },
+    });
+    await this.audit.log(u.actor, 'content.pageUpdate', 'AppPage', id, `Updated page "${p.title}"`, { before, after: p });
+    return p;
+  }
+
+  @Delete('content/pages/:id') @RequirePermission('settings.delete')
+  async deletePage(@Param('id') id: string, @CurrentUser() u: AuthUser) {
+    const before = await this.prisma.appPage.findUnique({ where: { id } });
+    if (!before) throw notFound('Page');
+    await this.prisma.appPage.delete({ where: { id } });
+    await this.audit.log(u.actor, 'content.pageDelete', 'AppPage', id, `Deleted page "${before.title}"`, { before });
+    return { ok: true };
   }
 
   // ───────────── Public (member app) ─────────────

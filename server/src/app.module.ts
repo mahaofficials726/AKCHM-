@@ -31,6 +31,7 @@ import { LocationsController } from './modules/settings/locations.controller';
 import { SettingsController } from './modules/settings/settings.controller';
 import { AuthController } from './modules/auth/auth.controller';
 import { MemberAppController } from './modules/member-app/member-app.controller';
+import { SupportController } from './modules/support/support.controller';
 
 @Controller('health')
 class HealthController {
@@ -46,7 +47,7 @@ class HealthController {
   controllers: [
     HealthController, AuthController, LookupsController, DashboardController, ApprovalsController, MembersController,
     RegistrationsController, FamiliesController, AnalyticsController, ReportsController, RolesController, AdminsController, AuditLogsController,
-    SettingsController, LocationsController, PublicController, FilesController, UploadsController, MemberAppController, ContentController,
+    SettingsController, LocationsController, PublicController, FilesController, UploadsController, MemberAppController, ContentController, SupportController,
   ],
   providers: [
     AuthService, ReportsService, FamiliesService,

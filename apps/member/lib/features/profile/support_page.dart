@@ -31,6 +31,9 @@ class _SupportPageState extends ConsumerState<SupportPage> {
   final TextEditingController _message = TextEditingController();
   late String _category = widget.subject == null ? 'GENERAL' : 'OTHER';
   bool _busy = false;
+  late final Future<List<SupportRequest>> _history = ref
+      .read(profileRepositoryProvider)
+      .mySupport();
 
   static const Map<String, String> _categories = <String, String>{
     'GENERAL': 'General question',
@@ -128,8 +131,130 @@ class _SupportPageState extends ConsumerState<SupportPage> {
               ),
               style: TextStyle(fontSize: 13, color: Brand.inkMuted),
             ),
+            FutureBuilder<List<SupportRequest>>(
+              future: _history,
+              builder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<List<SupportRequest>> snap,
+                  ) {
+                    final List<SupportRequest> items =
+                        snap.data ?? const <SupportRequest>[];
+                    if (items.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        const SizedBox(height: 28),
+                        Text(
+                          t(context, 'My requests'),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Brand.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        for (final SupportRequest r in items) _RequestCard(r),
+                      ],
+                    );
+                  },
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+const Map<String, String> _statusLabel = <String, String>{
+  'OPEN': 'Open',
+  'IN_PROGRESS': 'In progress',
+  'RESOLVED': 'Resolved',
+  'CLOSED': 'Closed',
+};
+
+class _RequestCard extends StatelessWidget {
+  const _RequestCard(this.r);
+
+  final SupportRequest r;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool done = r.status == 'RESOLVED' || r.status == 'CLOSED';
+    final DateTime? at = r.createdAt;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Brand.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Brand.primary.withValues(alpha: 0.15)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  r.subject,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Brand.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                t(context, _statusLabel[r.status] ?? r.status),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: done ? Brand.success : Brand.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            at == null
+                ? r.ticketNo
+                : '${r.ticketNo} · ${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}/${at.year}',
+            style: TextStyle(fontSize: 12, color: Brand.inkMuted),
+          ),
+          const SizedBox(height: 8),
+          Text(r.message, style: TextStyle(fontSize: 14, color: Brand.ink)),
+          if (r.adminReply != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Brand.background,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    t(context, 'Reply from the office'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Brand.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    r.adminReply!,
+                    style: TextStyle(fontSize: 14, color: Brand.ink),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

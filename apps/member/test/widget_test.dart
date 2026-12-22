@@ -228,15 +228,16 @@ void main() {
       await _tap(tester, find.byTooltip('ಹಿಂದೆ'));
       await tester.pumpAndSettle();
 
+      // The Profile menu lists the pages the office published.
       await _tap(tester, find.text('ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು'));
-      expect(find.text('ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು'), findsOneWidget);
-      expect(find.text('ಈ ದಾಖಲೆಯನ್ನು ಇನ್ನೂ ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ.'), findsOneWidget);
+      expect(find.text('ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು'), findsWidgets);
+      expect(find.textContaining('Be accurate.'), findsOneWidget);
       await _tap(tester, find.byTooltip('ಹಿಂದೆ'));
       await tester.pumpAndSettle();
 
       await _tap(tester, find.text('ಗೌಪ್ಯತಾ ನೀತಿ'));
-      expect(find.text('ಗೌಪ್ಯತಾ ನೀತಿ'), findsOneWidget);
-      expect(find.text('ಈ ದಾಖಲೆಯನ್ನು ಇನ್ನೂ ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ.'), findsOneWidget);
+      expect(find.text('ಗೌಪ್ಯತಾ ನೀತಿ'), findsWidgets);
+      expect(find.textContaining('We keep your details safe.'), findsOneWidget);
     });
   });
 
@@ -512,7 +513,7 @@ void main() {
       await _pick(tester, 'field-nativeDistrictId', 'Bengaluru Urban');
       await _pick(tester, 'field-nativeTalukId', 'Anekal');
       await _pick(tester, 'field-nativeGramPanchayatId', 'Attibele');
-      await _pick(tester, 'field-nativeVillageId', 'Attibele');
+      await _enter(tester, 'field-nativeVillageId', 'Attibele');
       await _tap(tester, _next);
 
       // 5 Present residence: same as native
@@ -572,7 +573,7 @@ void main() {
         'districtId': 'd-beng',
         'talukId': 't-anek',
         'gramPanchayatId': 'gp-1',
-        'villageId': 'v-1',
+        'villageName': 'Attibele',
         'addressLine': '12, 1st Main, Attibele',
         'pincode': '562107',
       });
@@ -591,7 +592,7 @@ void main() {
       expect(m, containsPair('nativeDistrictId', 'd-beng'));
       expect(m, containsPair('nativeTalukId', 't-anek'));
       expect(m, containsPair('nativeGramPanchayatId', 'gp-1'));
-      expect(m, containsPair('nativeVillageId', 'v-1'));
+      expect(m, containsPair('nativeVillageName', 'Attibele'));
       expect(m, containsPair('educationId', 'e-GRADUATE'));
       expect(m, containsPair('occupationId', 'o-GOVT'));
       expect(m, containsPair('maritalStatusId', 'm-MARRIED'));

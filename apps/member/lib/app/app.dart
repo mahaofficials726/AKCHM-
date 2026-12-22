@@ -8,8 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/sign_in_page.dart';
 import '../features/home/home_shell.dart';
+import '../features/home/home_tab.dart';
 import '../features/language/language_page.dart';
 import '../features/profile/profile_repository.dart';
+import '../features/profile/profile_tab.dart';
 import '../features/splash/splash_page.dart';
 import '../shared/api.dart';
 import '../shared/app_theme.dart';
@@ -52,7 +54,13 @@ class _DmstMemberAppState extends ConsumerState<DmstMemberApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshTheme();
+    if (state != AppLifecycleState.resumed) return;
+    _refreshTheme();
+    // Content the office changed while the app was in the background
+    // (slides, announcements, profile pages) shows on return.
+    ref
+      ..invalidate(homeContentProvider)
+      ..invalidate(appPagesProvider);
   }
 
   /// Fetches the published theme. Offline or invalid responses keep the

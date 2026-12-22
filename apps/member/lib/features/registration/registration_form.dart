@@ -62,34 +62,34 @@ class PlaceChain {
   /// Gram panchayat.
   PlaceRef? gramPanchayat;
 
-  /// Village.
-  PlaceRef? village;
+  /// Village name, typed by the person (not picked from a list).
+  String villageName = '';
 
   /// Copies [other].
   void copyFrom(PlaceChain other) {
     district = other.district;
     taluk = other.taluk;
     gramPanchayat = other.gramPanchayat;
-    village = other.village;
+    villageName = other.villageName;
   }
 
   /// Whether nothing is chosen.
   bool get isEmpty => district == null;
 
   /// "Village, GP, Taluk, District".
-  String describe() => <PlaceRef?>[
-    village,
-    gramPanchayat,
-    taluk,
-    district,
-  ].whereType<PlaceRef>().map((PlaceRef p) => p.name).join(', ');
+  String describe() => <String?>[
+    villageName.trim(),
+    gramPanchayat?.name,
+    taluk?.name,
+    district?.name,
+  ].whereType<String>().where((String s) => s.isNotEmpty).join(', ');
 
   /// For drafts.
   Map<String, dynamic> toJson() => <String, dynamic>{
     'district': district?.toJson(),
     'taluk': taluk?.toJson(),
     'gramPanchayat': gramPanchayat?.toJson(),
-    'village': village?.toJson(),
+    'villageName': villageName,
   };
 
   /// From a draft.
@@ -98,7 +98,9 @@ class PlaceChain {
     district = PlaceRef.fromJson(j['district']);
     taluk = PlaceRef.fromJson(j['taluk']);
     gramPanchayat = PlaceRef.fromJson(j['gramPanchayat']);
-    village = PlaceRef.fromJson(j['village']);
+    // Drafts saved before the village was typed kept a picked {id, name}.
+    villageName =
+        '${j['villageName'] ?? PlaceRef.fromJson(j['village'])?.name ?? ''}';
   }
 }
 
@@ -242,7 +244,7 @@ class RegistrationForm extends ChangeNotifier {
     'nativeDistrictId': native.district?.id,
     'nativeTalukId': native.taluk?.id,
     'nativeGramPanchayatId': native.gramPanchayat?.id,
-    'nativeVillageId': native.village?.id,
+    'nativeVillageName': _blank(native.villageName),
     'relationshipId': mode == FamilyMode.existingFamily ? relationshipId : null,
     'educationId': educationId,
     'occupationId': occupationId,
@@ -267,7 +269,7 @@ class RegistrationForm extends ChangeNotifier {
         'districtId': present.district?.id,
         'talukId': present.taluk?.id,
         'gramPanchayatId': present.gramPanchayat?.id,
-        'villageId': present.village?.id,
+        'villageName': _blank(present.villageName),
         'addressLine': _blank(postalAddress),
         'pincode': _blank(pincode),
       }
@@ -368,7 +370,9 @@ class RegistrationForm extends ChangeNotifier {
       ..district = ref('nativeDistrictId', np['district'])
       ..taluk = ref('nativeTalukId', np['taluk'])
       ..gramPanchayat = ref('nativeGramPanchayatId', np['gramPanchayat'])
-      ..village = ref('nativeVillageId', np['village']);
+      ..villageName = np['village'] is Map
+          ? '${(np['village'] as Map<dynamic, dynamic>)['name'] ?? ''}'
+          : '${np['village'] ?? ''}';
     relationshipId = o('relationshipId');
     educationId = o('educationId');
     occupationId = o('occupationId');

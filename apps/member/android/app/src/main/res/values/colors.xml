@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The splash poster's top and bottom edge colours. -->
     <color name="launch_background">#80020F</color>
+    <color name="launch_background_bottom">#4C0301</color>
     <!-- The emblem's own maroon, so it blends into the round icon. -->
     <color name="ic_launcher_background">#8E0D12</color>
 </resources>

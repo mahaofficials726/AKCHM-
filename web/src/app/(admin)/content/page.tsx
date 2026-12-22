@@ -421,7 +421,7 @@ function HomeForm() {
         action={canUpdate && v.slides.length < 8 && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => patch({ slides: [...v.slides, { title: "", body: "", image: [] }] })}>Add slide</Button>}
       >
         {v.slides.length === 0 ? (
-          <p className="text-sm text-muted">No slides yet, so the app shows two built-in text slides. Add a slide and save to replace them.</p>
+          <p className="text-sm text-muted">No slides yet, so the app shows no slider. Add slides and save; they appear in the app at once.</p>
         ) : (
           <ul className="flex flex-col gap-5">
             {v.slides.map((s, i) => (

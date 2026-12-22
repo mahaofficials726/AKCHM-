@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../brand.dart';
@@ -230,13 +232,16 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     curve: Curves.easeOutCubic,
   );
 
+  Timer? _start;
+
   @override
   void initState() {
     super.initState();
     if (widget.delay == Duration.zero) {
       _c.forward();
     } else {
-      Future<void>.delayed(widget.delay, () {
+      // Cancelled in dispose, so a widget that leaves early leaves no timer.
+      _start = Timer(widget.delay, () {
         if (mounted) _c.forward();
       });
     }
@@ -244,6 +249,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _start?.cancel();
     _c.dispose();
     super.dispose();
   }

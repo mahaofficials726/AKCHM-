@@ -87,19 +87,6 @@ class HomeAnnouncement {
   final DateTime? publishedAt;
 }
 
-const List<HomeSlide> fallbackSlides = <HomeSlide>[
-  HomeSlide(
-    title: 'Unity · Welfare · Progress',
-    body:
-        'Bringing our communities together through unity, education, social welfare and community development.',
-  ),
-  HomeSlide(
-    title: 'Together for a stronger community',
-    body:
-        'Accessible services, equal opportunities and support for all our people.',
-  ),
-];
-
 const String _aboutText =
     'An organization bringing our communities together through unity, education, social welfare and community development.';
 const String _visionText =
@@ -141,7 +128,8 @@ class HomeContent {
     }
 
     return HomeContent(
-      slides: slides.isEmpty ? fallbackSlides : slides,
+      // Only the slides the office adds in the admin panel; none, no slider.
+      slides: slides,
       announcements: Json.list(
         j,
         'announcements',
@@ -193,7 +181,7 @@ final FutureProvider<HomeContent> homeContentProvider =
           await ref.read(apiClientProvider).getMap('/public/home', auth: false),
         );
       } on Object {
-        return const HomeContent(slides: fallbackSlides, loadFailed: true);
+        return const HomeContent(slides: <HomeSlide>[], loadFailed: true);
       }
     });
 
@@ -279,8 +267,10 @@ class _HomeBody extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        Reveal(child: _SlideStrip(slides: content.slides)),
-        const SizedBox(height: Ui.section),
+        if (content.slides.isNotEmpty) ...<Widget>[
+          Reveal(child: _SlideStrip(slides: content.slides)),
+          const SizedBox(height: Ui.section),
+        ],
         Reveal(
           delay: step * 2,
           child: _AboutSection(
